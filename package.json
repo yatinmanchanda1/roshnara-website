@@ -1,0 +1,14 @@
+{
+  "name": "roshnara-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Roshnara Hand Crafted Candles: shop website with a password-protected admin page.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "set-password": "node scripts/set-password.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

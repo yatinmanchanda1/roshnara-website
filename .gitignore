@@ -1,0 +1,6 @@
+data/store.json
+data/store.backup.json
+data/store.json.tmp
+data/admin.json
+uploads/
+node_modules/

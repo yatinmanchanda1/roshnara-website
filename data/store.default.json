@@ -1,0 +1,46 @@
+{
+  "settings": {
+    "brand": "Roshnara",
+    "tagline": "Light up your moments with handcrafted elegance",
+    "whatsapp": "919873342241",
+    "instagram": "roshnara.by.sn",
+    "city": "Faridabad, Haryana",
+    "heroEyebrow": "Something magical is coming",
+    "heroTitle": "Christmas Collection 2026",
+    "heroText": "Handcrafted with love. Our festive candles are being poured right now. Stay tuned!",
+    "heroButton": "Shop now",
+    "heroImage": "",
+    "storyTitle": "Hand crafted candles from Faridabad",
+    "storyText": "Every Roshnara candle is shaped, coloured and packed by hand. Floral tea lights for the Diwali doorstep, Laxmi Ganesh jars for the pooja thali, diya urlis, bubble candles and gift candles for the people you love.\n\nWe make in small batches, so the glow you bring home has a person behind it. Message us on WhatsApp or Instagram and we will help you pick the right candle for your moment.",
+    "categories": ["Tea lights", "Jar candles", "Diyas & urlis", "Gift candles", "Floating candles"]
+  },
+  "announcements": [
+    { "id": "xmas", "text": "Christmas Collection 2026 is coming soon. Stay tuned!", "active": true },
+    { "id": "order", "text": "Order on WhatsApp 98733 42241 or DM @roshnara.by.sn", "active": true },
+    { "id": "love", "text": "Pure. Handmade. Beautiful. Made with love in Faridabad", "active": true }
+  ],
+  "popup": {
+    "active": false,
+    "eyebrow": "You've got",
+    "title": "10% OFF",
+    "text": "your first order. Share this code when you message us.",
+    "code": "WELCOME10",
+    "button": "Yes, I want my discount"
+  },
+  "products": [
+    { "id": "floral-tea-lights", "name": "Floral Tea Lights", "category": "Tea lights", "pack": "Pack of 10", "description": "Golden tea lights, each topped with a hand-made white daisy. Ten in a clear tray.", "price": 250, "salePrice": 0, "badge": "BEST SELLER", "soldOut": false, "bestseller": true, "hidden": false, "image": "", "art": "floral", "color": "#F6D46A" },
+    { "id": "laxmi-ganesh-jars", "name": "Laxmi Ganesh Candle Glass Jars", "category": "Jar candles", "pack": "Gift box", "description": "Gold glass jars with Laxmi Ganesh detail, boxed and ready for pooja or gifting.", "price": 300, "salePrice": 0, "badge": "BEST SELLER", "soldOut": false, "bestseller": true, "hidden": false, "image": "", "art": "jar", "color": "#FFF6E4" },
+    { "id": "flower-tea-lights", "name": "Flower Tea Lights", "category": "Tea lights", "pack": "Pack of 3", "description": "Clear tea lights with a coloured flower set inside, in a window box of three.", "price": 120, "salePrice": 0, "badge": "", "soldOut": false, "bestseller": false, "hidden": false, "image": "", "art": "flower", "color": "#F3EEE6" },
+    { "id": "metal-diya-urlis", "name": "Metal Diya Urlis", "category": "Diyas & urlis", "pack": "Pack of 6", "description": "Scalloped metal urlis filled with wax and finished with a pink flower and leaves.", "price": 250, "salePrice": 0, "badge": "", "soldOut": false, "bestseller": true, "hidden": false, "image": "", "art": "urli", "color": "#F7C9CF" },
+    { "id": "poker-glass-candle", "name": "Poker Glass Candle", "category": "Gift candles", "pack": "Per piece", "description": "A glass candle with two red wax hearts on top.", "price": 200, "salePrice": 0, "badge": "", "soldOut": false, "bestseller": false, "hidden": false, "image": "", "art": "poker", "color": "#FFFFFF" },
+    { "id": "bubble-candle", "name": "Bubble Candle", "category": "Gift candles", "pack": "Per piece", "description": "The bubble cube candle in white and yellow.", "price": 130, "salePrice": 0, "badge": "", "soldOut": false, "bestseller": true, "hidden": false, "image": "", "art": "bubble", "color": "#F7DA4A" },
+    { "id": "floating-red-daisies", "name": "Scented Floating Red Daisies", "category": "Floating candles", "pack": "Floats in water", "description": "Scented red daisy candles that float in a bowl of water.", "price": 0, "salePrice": 0, "badge": "NEW", "soldOut": false, "bestseller": false, "hidden": false, "image": "", "art": "daisy", "color": "#E0384A" }
+  ],
+  "faq": [
+    { "q": "How do I place an order?", "a": "Add candles to your bag and press Order on WhatsApp. Your order is typed out for you. You can also message us on WhatsApp at 98733 42241 or on Instagram @roshnara.by.sn. We will confirm the total and delivery with you." },
+    { "q": "Are your candles handmade?", "a": "Yes. Every Roshnara candle is hand crafted in Faridabad." },
+    { "q": "Do you deliver outside Faridabad?", "a": "Message us with your city and we will tell you the delivery charge and how long it takes." },
+    { "q": "Can I order a larger quantity for gifts or a function?", "a": "Message us with how many you need and the date, and we will tell you what is possible." },
+    { "q": "What does \"Price on request\" mean?", "a": "Some candles depend on size or quantity. Add them to your bag or message us, and we will share the price." }
+  ]
+}

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Roshnara admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin.css">
+<script src="/art.js" defer></script>
+<script src="/admin.js" defer></script>
+</head>
+<body>
+
+<section class="login" id="login" hidden>
+  <form class="lcard" id="loginForm">
+    <b class="logo">ROSHNARA</b>
+    <h1>Admin login</h1>
+    <p class="muted">Update products, prices and offers on the website.</p>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn" type="submit" id="loginBtn">Log in</button>
+    <a class="muted small" href="/">← Back to the website</a>
+  </form>
+</section>
+
+<div class="app" id="app" hidden>
+  <header class="ahead">
+    <b class="logo">ROSHNARA <span>admin</span></b>
+    <nav class="atabs" role="tablist" aria-label="Sections">
+      <button role="tab" type="button" data-tab="products" aria-selected="true">Products</button>
+      <button role="tab" type="button" data-tab="offers" aria-selected="false">Offers</button>
+      <button role="tab" type="button" data-tab="site" aria-selected="false">Website text</button>
+    </nav>
+    <div class="aright">
+      <a class="btn line sm" href="/" target="_blank" rel="noopener">View website</a>
+      <button class="btn line sm" type="button" id="logout">Log out</button>
+    </div>
+  </header>
+
+  <main class="amain">
+    <section id="tab-products" class="tab">
+      <div class="thead">
+        <div><h2>Products</h2><p class="muted">Change a price, mark a candle sold out or on sale, add photos. Price 0 shows "Price on request".</p></div>
+        <div class="trow"><label for="filter" class="sr">Find a product</label><input id="filter" type="search" placeholder="Find a product"><button class="btn" type="button" id="addProduct">+ Add product</button></div>
+      </div>
+      <div id="plist" class="plist"></div>
+    </section>
+
+    <section id="tab-offers" class="tab" hidden>
+      <div class="thead"><div><h2>Offers</h2><p class="muted">The offer bar runs across the top of every page. The pop-up shows once to each visitor.</p></div></div>
+      <div class="panel">
+        <h3>Offer bar messages</h3>
+        <div id="annList" class="alist"></div>
+        <button class="btn line sm" type="button" id="addAnn">+ Add message</button>
+      </div>
+      <div class="panel">
+        <h3>Welcome pop-up</h3>
+        <label class="switch"><input type="checkbox" id="popActive"><span>Show the pop-up on the website</span></label>
+        <div class="g2">
+          <div><label for="popEyebrow">Small line above</label><input id="popEyebrow" maxlength="60"></div>
+          <div><label for="popTitle">Big text</label><input id="popTitle" maxlength="40" placeholder="10% OFF"></div>
+          <div class="span2"><label for="popText">Line below</label><input id="popText" maxlength="160"></div>
+          <div><label for="popCode">Offer code</label><input id="popCode" maxlength="30" placeholder="WELCOME10"></div>
+          <div><label for="popButton">Button text</label><input id="popButton" maxlength="40"></div>
+        </div>
+        <p class="muted small">Customers' WhatsApp orders include the code they enter, so you can apply the discount when you confirm.</p>
+      </div>
+      <div class="panel">
+        <h3>Sale prices</h3>
+        <p class="muted">To put a candle on sale, open it under Products and fill in its sale price. The website shows the old price crossed out.</p>
+        <div id="saleList" class="salelist"></div>
+      </div>
+    </section>
+
+    <section id="tab-site" class="tab" hidden>
+      <div class="thead"><div><h2>Website text</h2><p class="muted">The big banner, your contact details, the story and the questions at the bottom.</p></div></div>
+      <div class="panel">
+        <h3>Top banner</h3>
+        <div class="g2">
+          <div><label for="s-heroEyebrow">Small line above the title</label><input id="s-heroEyebrow" data-s="heroEyebrow" maxlength="80"></div>
+          <div><label for="s-heroTitle">Title</label><input id="s-heroTitle" data-s="heroTitle" maxlength="80"></div>
+          <div class="span2"><label for="s-heroText">Text under the title</label><input id="s-heroText" data-s="heroText" maxlength="220"></div>
+          <div><label for="s-heroButton">Button text</label><input id="s-heroButton" data-s="heroButton" maxlength="30"></div>
+          <div><label>Banner photo (optional)</label><div class="imgrow" id="heroImg"></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Contact</h3>
+        <div class="g2">
+          <div><label for="s-whatsapp">WhatsApp number with country code</label><input id="s-whatsapp" data-s="whatsapp" inputmode="numeric" maxlength="20" placeholder="919873342241"></div>
+          <div><label for="s-instagram">Instagram username</label><input id="s-instagram" data-s="instagram" maxlength="60"></div>
+          <div><label for="s-city">City</label><input id="s-city" data-s="city" maxlength="80"></div>
+          <div><label for="s-brand">Shop name</label><input id="s-brand" data-s="brand" maxlength="60"></div>
+          <div class="span2"><label for="s-tagline">Tagline</label><input id="s-tagline" data-s="tagline" maxlength="140"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Categories</h3>
+        <label for="s-categories">One per line, in the order they show on the website</label>
+        <textarea id="s-categories" rows="5"></textarea>
+      </div>
+      <div class="panel">
+        <h3>Our story</h3>
+        <label for="s-storyTitle">Title</label><input id="s-storyTitle" data-s="storyTitle" maxlength="100">
+        <label for="s-storyText">Text (leave an empty line between paragraphs)</label><textarea id="s-storyText" data-s="storyText" rows="7" maxlength="900"></textarea>
+      </div>
+      <div class="panel">
+        <h3>Questions and answers</h3>
+        <div id="faqList" class="alist"></div>
+        <button class="btn line sm" type="button" id="addFaq">+ Add question</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="savebar" id="savebar">
+    <span id="saveState">All changes saved</span>
+    <button class="btn line sm" type="button" id="undo" disabled>Undo changes</button>
+    <button class="btn" type="button" id="save" disabled>Save changes</button>
+  </div>
+</div>
+
+<dialog id="confirm" class="confirm" aria-labelledby="cTitle">
+  <h3 id="cTitle"></h3>
+  <p id="cText" class="muted"></p>
+  <div class="crow"><button class="btn line sm" type="button" id="cNo">Cancel</button><button class="btn danger sm" type="button" id="cYes">Delete</button></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -7,7 +7,7 @@ h2{font-size:24px}h3{font-size:17px;margin-bottom:12px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .muted{color:var(--soft)}.small{font-size:13px}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.logo{font:600 20px Cinzel,serif;letter-spacing:.16em;color:var(--gold)}
+.logo{font:500 22px "Cormorant Garamond",Georgia,serif;letter-spacing:.2em;color:#222}
 .logo span{font:500 12px "Libre Franklin";letter-spacing:.1em;color:var(--soft);text-transform:uppercase;margin-left:4px}
 label{display:block;font-weight:600;font-size:13px;margin:12px 0 5px}
 input,select,textarea{width:100%;font:16px "Libre Franklin",sans-serif;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}

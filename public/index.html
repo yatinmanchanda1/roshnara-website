@@ -7,7 +7,7 @@
 <meta name="description" content="Roshnara Hand Crafted Candles from Faridabad: floral tea lights, Laxmi Ganesh glass jars, metal diya urlis, bubble candles and festive gift candles. Order on WhatsApp.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Jost:wght@300;400;500;600&family=Libre+Franklin:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Jost:wght@300;400;500;600&family=Libre+Franklin:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shop.css">
 <script src="/art.js" defer></script>
 <script src="/shop.js" defer></script>
@@ -20,19 +20,16 @@
   <button class="ann-arrow" id="annNext" type="button" aria-label="Next offer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
 </div>
 
-<header class="top">
+<header class="top clear" id="top">
   <div class="bar">
-    <button class="icon" id="menuBtn" type="button" aria-label="Open menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
-    <a class="logo" href="/" aria-label="Roshnara home">
-      <svg width="18" height="27" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0c4 7 7 11 7 15.5a7 7 0 0 1-14 0C1 11 4 7 8 0Z" fill="#C99536"/><path d="M8 9c2 3.5 3 5.5 3 7a3 3 0 0 1-6 0c0-1.5 1-3.5 3-7Z" fill="#FFF1C9"/></svg>
-      <span><b id="brand">ROSHNARA</b><small>Handcrafted candles</small></span>
-    </a>
+    <button class="icon" id="menuBtn" type="button" aria-label="Open menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+    <a class="logo" href="/" aria-label="Roshnara home"><b id="brand">ROSHNARA</b><small>Handcrafted candles</small></a>
+    <nav class="cats" id="navCats" aria-label="Main menu"></nav>
     <div class="tools">
       <button class="icon" id="searchBtn" type="button" aria-label="Search candles"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
       <button class="icon bagbtn" id="bagBtn" type="button" aria-label="Open bag"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8h14l-1 12H6Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><b id="bagCount" hidden>0</b></button>
     </div>
   </div>
-  <nav class="cats" id="navCats" aria-label="Categories"></nav>
   <form class="search" id="searchForm" role="search" hidden>
     <label for="q" class="sr">Search candles</label>
     <input id="q" type="search" placeholder="Search tea lights, jars, diyas…" autocomplete="off">
@@ -94,7 +91,7 @@
       <p class="eyebrow">Our story</p>
       <h2 id="storyH"></h2>
       <div id="storyText"></div>
-      <a class="btn gold" id="storyBtn" href="#order">How to order</a>
+      <a class="btn" id="storyBtn" href="#order">How to order</a>
     </div>
   </section>
 
@@ -111,7 +108,7 @@
     <p>Be the first to hear about new collections, festive launches and offers. Send us one message and we will add you.</p>
     <div class="vip-row">
       <a class="btn" id="vipWa" href="#" target="_blank" rel="noopener">Add me on WhatsApp</a>
-      <a class="btn line light" id="vipIg" href="#" target="_blank" rel="noopener">Follow on Instagram</a>
+      <a class="btn line" id="vipIg" href="#" target="_blank" rel="noopener">Follow on Instagram</a>
     </div>
   </section>
 
@@ -134,9 +131,18 @@
 
 <footer class="foot">
   <div class="foot-in">
-    <div><b class="flogo">ROSHNARA</b><p id="footTag"></p><p id="footCity"></p></div>
+    <div>
+      <h3>Offers list</h3>
+      <p>Message us to receive new collections and exclusive offers first.</p>
+      <a class="btn fbtn" id="footJoin" href="#" target="_blank" rel="noopener">Join on WhatsApp</a>
+      <div class="social">
+        <a id="footIg" href="#" target="_blank" rel="noopener" aria-label="Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a>
+        <a id="footWa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12Z"/></svg></a>
+      </div>
+    </div>
+    <div><h3>Help</h3><ul><li><a href="#order">How to order</a></li><li><a href="#faq">FAQ</a></li><li><a id="footWa2" href="#" target="_blank" rel="noopener">Contact us</a></li></ul></div>
     <div><h3>Shop</h3><ul id="footCats"></ul></div>
-    <div><h3>Help</h3><ul><li><a href="#order">How to order</a></li><li><a href="#faq">FAQ</a></li><li><a id="footWa" href="#" target="_blank" rel="noopener">WhatsApp us</a></li><li><a id="footIg" href="#" target="_blank" rel="noopener">Instagram</a></li></ul></div>
+    <div><h3>About</h3><p id="footTag"></p><p class="faddr"><span id="footCity"></span><br><span id="footPhone"></span><br><a id="footIg2" href="#" target="_blank" rel="noopener"></a></p></div>
   </div>
   <p class="copy">© <span id="year"></span> Roshnara Hand Crafted Candles</p>
 </footer>
@@ -181,7 +187,7 @@
 <dialog class="pop" id="pop" aria-labelledby="popTitle">
   <div class="pop-art" aria-hidden="true"><svg viewBox="0 0 300 360" preserveAspectRatio="xMidYMid slice"><rect width="300" height="360" fill="#7E1622"/><circle cx="150" cy="170" r="160" fill="url(#rg-halo)"/><g transform="translate(50 120) scale(1.25)"><path d="M42 50h76v68q0 10-10 10H52q-10 0-10-10Z" fill="url(#rg-gold)"/><path d="M48 58h64v56H48Z" fill="#FFF6E4" opacity=".92"/><ellipse cx="80" cy="50" rx="38" ry="6" fill="#E6C06B"/><path d="M80 58v-8" stroke="#2A1A0E" stroke-width="2.5"/><path class="fl" d="M80 22c8 11 11 20 6 27a6 6 0 0 1-12 0c-5-7-2-16 6-27Z" fill="url(#rg-fg)"/></g></svg></div>
   <div class="pop-txt">
-    <b class="flogo dark">ROSHNARA</b>
+    <b class="plogo">ROSHNARA<small>Handcrafted candles</small></b>
     <p class="pop-eyebrow" id="popEyebrow"></p>
     <h2 id="popTitle"></h2>
     <p id="popText"></p>

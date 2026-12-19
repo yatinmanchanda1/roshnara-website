@@ -62,7 +62,6 @@
   function texts() {
     const st = S.settings;
     $("brand").textContent = st.brand.toUpperCase();
-    document.querySelectorAll(".flogo:not(.dark)").forEach((e) => (e.textContent = st.brand.toUpperCase()));
     $("heroEyebrow").textContent = st.heroEyebrow;
     $("heroTitle").textContent = st.heroTitle || st.brand;
     $("heroText").textContent = st.heroText;
@@ -77,10 +76,12 @@
     $("footTag").textContent = st.tagline;
     $("footCity").textContent = st.city;
     const phone = st.whatsapp.replace(/^91(?=\d{10}$)/, "").replace(/^(\d{5})(\d{5})$/, "$1 $2");
+    $("footPhone").textContent = "WhatsApp " + phone;
+    $("footIg2").textContent = "@" + st.instagram;
     $("contact").innerHTML = `WhatsApp <b>${esc(phone)}</b> · Instagram <b>@${esc(st.instagram)}</b>${st.city ? ` · ${esc(st.city)}` : ""}`;
-    $("vipWa").href = waLink(`Hello ${st.brand}! Please add me to your offers list.`);
-    $("footWa").href = waLink(`Hello ${st.brand}!`);
-    $("vipIg").href = $("footIg").href = igLink();
+    $("vipWa").href = $("footJoin").href = waLink(`Hello ${st.brand}! Please add me to your offers list.`);
+    $("footWa").href = $("footWa2").href = waLink(`Hello ${st.brand}!`);
+    $("vipIg").href = $("footIg").href = $("footIg2").href = igLink();
     $("year").textContent = new Date().getFullYear();
   }
 
@@ -88,7 +89,7 @@
   function cats() {
     const used = S.settings.categories.filter((c) => products.some((p) => p.category === c));
     const links = used.map((c) => `<a href="#shop" data-cat="${esc(c)}">${esc(c)}</a>`).join("");
-    $("navCats").innerHTML = `<a href="#shop" data-cat="All">Shop all</a>${links}<a href="#order">How to order</a>`;
+    $("navCats").innerHTML = `<a class="hl" href="#new">New</a><a href="#best">Bestsellers</a>${links}`;
     $("menuList").innerHTML = `<li><a href="#shop" data-cat="All">Shop all</a></li>${used.map((c) => `<li><a href="#shop" data-cat="${esc(c)}">${esc(c)}</a></li>`).join("")}<li><a href="#best">Bestsellers</a></li><li><a href="#order">How to order</a></li><li><a href="#faq">FAQ</a></li>`;
     $("footCats").innerHTML = used.map((c) => `<li><a href="#shop" data-cat="${esc(c)}">${esc(c)}</a></li>`).join("");
     $("catTiles").innerHTML = used.map((c) => {
@@ -237,7 +238,15 @@
   $("qvClose").addEventListener("click", () => $("qv").close());
   $("qv").addEventListener("click", (e) => { if (e.target === $("qv")) $("qv").close(); });
   $("code").addEventListener("input", drawBag);
-  $("searchBtn").addEventListener("click", () => { const f = $("searchForm"); f.hidden = !f.hidden; if (!f.hidden) $("q").focus(); });
+  $("searchBtn").addEventListener("click", () => { const f = $("searchForm"); f.hidden = !f.hidden; headerLook(); if (!f.hidden) $("q").focus(); });
+  // Like the reference site: the header sits clear over the banner, then turns white once you scroll.
+  function headerLook() {
+    const hero = $("hero");
+    const over = window.scrollY < 20 && $("searchForm").hidden && hero && !hero.hidden;
+    document.querySelector(".top").classList.toggle("clear", over);
+  }
+  addEventListener("scroll", headerLook, { passive: true });
+  headerLook();
   $("searchForm").addEventListener("submit", (e) => { e.preventDefault(); query = $("q").value; shopCat = "All"; shop(); $("shop").scrollIntoView(); });
   $("q").addEventListener("input", () => { query = $("q").value; shop(); });
   const rail = $("bestRail");

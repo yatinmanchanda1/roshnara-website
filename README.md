@@ -36,6 +36,8 @@ Nothing changes on the website until you press **Save changes**. **Undo changes*
 
 ## Where things are kept
 
+On Vercel (or wherever Upstash Redis is set up), everything below lives in the database instead.
+
 - `data/store.json`: all products, offers and text. Created from `data/store.default.json` the
   first time the site starts. Each save keeps the one before as `data/store.backup.json`.
 - `data/admin.json`: the admin password, stored only as a scrypt hash.
@@ -46,14 +48,32 @@ Back up `data/` and `uploads/` from time to time.
 ## Security
 
 - Wrong password 5 times from one address: locked for 15 minutes.
-- Logins last 12 hours, in a cookie scripts cannot read. Logging out or restarting the server ends them.
+- Logins last 12 hours, in a signed cookie scripts cannot read. Changing the password ends every login.
 - Every save is checked again on the server; only JPG, PNG and WebP photos are accepted.
 - To change the password: `npm run set-password`, then restart.
 
-## Putting it online
+## Putting it on Vercel
 
-It needs a host that runs Node.js and keeps files between restarts (a small VPS, or Node hosting
-with a persistent disk). Hosts that wipe files on each deploy would lose the products and photos.
+Vercel cannot save files, so on Vercel the products, offers and photos are kept in a free
+Upstash Redis database instead.
+
+1. Import this GitHub repo in Vercel. Leave the framework as "Other"; `vercel.json` sets the rest.
+2. In the project: **Settings → Environment Variables**, add `ADMIN_PASSWORD` (at least 8 characters;
+   use a long one). Optionally add `SESSION_SECRET` (any long random text).
+3. In the project: **Storage → Create Database → Upstash (Redis)**, and connect it to this project.
+   This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you.
+4. **Deployments → Redeploy**, so the new settings are picked up.
+
+The shop works without step 3, showing the starting products, but the admin page cannot save until
+the database is connected. To change the admin password on Vercel, change `ADMIN_PASSWORD` and
+redeploy; everyone who was logged in is logged out.
+
+## Putting it on another host
+
+Any host that runs Node.js works with `npm start`. Without Upstash settings, data is kept in the
+`data/` and `uploads/` folders, so the host must keep files between restarts (a small VPS, or Node
+hosting with a persistent disk). With `KV_REST_API_URL` and `KV_REST_API_TOKEN` set, it uses Redis
+instead, like on Vercel.
 
 Settings for the host:
 

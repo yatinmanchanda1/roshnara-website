@@ -205,11 +205,11 @@
   async function upload(file) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Please choose a JPG, PNG or WebP photo.");
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("That photo could not be opened.")); i.src = URL.createObjectURL(file); });
-    const max = 1400, s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const max = 1200, s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(img.src);
-    const data = c.toDataURL("image/jpeg", 0.85);
+    const data = c.toDataURL("image/jpeg", 0.82);
     return (await call("POST", "/api/upload", { data })).url;
   }
 
@@ -318,7 +318,10 @@
   (async () => {
     try {
       const me = await call("GET", "/api/me");
-      if (me.admin) await openApp();
+      if (me.admin) {
+        await openApp();
+        if (!me.canSave) toast("Saving is not set up yet: in Vercel, add Upstash Redis under Storage, connect it to this project and redeploy.", true);
+      }
       else showLogin(me.passwordSet ? "" : "No admin password is set yet. On the computer running the website, run: npm run set-password");
     } catch { showLogin("Could not reach the website server."); }
   })();

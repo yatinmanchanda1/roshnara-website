@@ -11,6 +11,7 @@
   const ICON = {
     up: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 15l6-6 6 6"/></svg>',
     down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>',
+    grip: '<svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>',
     del: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   };
 
@@ -100,7 +101,7 @@
     const f = (k, label, attrs = "", hint = "") => `<div><label for="${k}-${p.id}">${label}</label><input id="${k}-${p.id}" data-p="${esc(p.id)}" data-k="${k}" value="${esc(p[k])}" ${attrs}>${hint}</div>`;
     const saleBad = p.salePrice && (!p.price || p.salePrice >= p.price);
     return `<details class="prod" data-id="${esc(p.id)}" ${open.has(p.id) ? "open" : ""}>
-      <summary><span class="th">${pic(p)}</span><span><b>${esc(p.name) || "<i>New product</i>"}</b><small>${esc(p.category)}${p.pack ? " · " + esc(p.pack) : ""}</small></span><span class="chips">${chips(p)}</span></summary>
+      <summary>${sumHtml(p)}</summary>
       <div class="pbody">
         <div class="pimg">
           <div class="big">${pic(p)}</div>
@@ -137,6 +138,11 @@
       </div>
     </details>`;
   }
+  // Dragging is off while a search is typed, since only some products are showing.
+  const gripHtml = (on = true) => `<span class="grip" data-grip title="Drag to move" aria-hidden="true"${on ? "" : ' style="visibility:hidden"'}>${ICON.grip}</span>`;
+  function sumHtml(p) {
+    return `${gripHtml(!$("filter").value.trim())}<span class="th">${pic(p)}</span><span><b>${esc(p.name) || "<i>New product</i>"}</b><small>${esc(p.category)}${p.pack ? " · " + esc(p.pack) : ""}</small></span><span class="chips">${chips(p)}</span>`;
+  }
   function renderProducts() {
     const q = $("filter").value.trim().toLowerCase();
     const list = draft.products;
@@ -148,7 +154,7 @@
     const el = document.querySelector(`.prod[data-id="${CSS.escape(id)}"]`);
     const p = draft.products.find((x) => x.id === id);
     if (!el || !p) return;
-    el.querySelector("summary").innerHTML = `<span class="th">${pic(p)}</span><span><b>${esc(p.name) || "<i>New product</i>"}</b><small>${esc(p.category)}${p.pack ? " · " + esc(p.pack) : ""}</small></span><span class="chips">${chips(p)}</span>`;
+    el.querySelector("summary").innerHTML = sumHtml(p);
     el.querySelector(".pimg .big").innerHTML = pic(p);
     const hint = el.querySelector(`[data-k="salePrice"]`).nextElementSibling;
     const bad = p.salePrice && (!p.price || p.salePrice >= p.price);
@@ -216,7 +222,8 @@
   // ---------- offers ----------
   function renderAnn() {
     const list = draft.announcements;
-    $("annList").innerHTML = list.length ? list.map((a, i) => `<div class="arow">
+    $("annList").innerHTML = list.length ? list.map((a, i) => `<div class="arow" data-i="${i}">
+      ${gripHtml()}
       <input type="checkbox" data-a="${i}" data-k="active" ${a.active ? "checked" : ""} aria-label="Show this message">
       <input data-a="${i}" data-k="text" value="${esc(a.text)}" maxlength="140" aria-label="Message">
       <button class="iconbtn" type="button" data-amove="${i}" data-d="-1" aria-label="Move up" ${i === 0 ? "disabled" : ""}>${ICON.up}</button>
@@ -281,10 +288,10 @@
   $("heroImg").addEventListener("click", (e) => { if (e.target.id === "heroNoImg") { draft.settings.heroImage = ""; renderSite(); mark(); } });
   function renderFaq() {
     const l = draft.faq;
-    $("faqList").innerHTML = l.map((f, i) => `<div class="frow">
+    $("faqList").innerHTML = l.map((f, i) => `<div class="frow" data-i="${i}">
       <label for="fq-${i}">Question</label><input id="fq-${i}" data-f="${i}" data-k="q" value="${esc(f.q)}" maxlength="160">
       <label for="fa-${i}">Answer</label><textarea id="fa-${i}" data-f="${i}" data-k="a" rows="3" maxlength="700">${esc(f.a)}</textarea>
-      <div class="crow"><button class="iconbtn" type="button" data-fmove="${i}" data-d="-1" aria-label="Move up" ${i === 0 ? "disabled" : ""}>${ICON.up}</button><button class="iconbtn" type="button" data-fmove="${i}" data-d="1" aria-label="Move down" ${i === l.length - 1 ? "disabled" : ""}>${ICON.down}</button><button class="iconbtn" type="button" data-fdel="${i}" aria-label="Delete question">${ICON.del}</button></div></div>`).join("");
+      <div class="crow">${gripHtml()}<button class="iconbtn" type="button" data-fmove="${i}" data-d="-1" aria-label="Move up" ${i === 0 ? "disabled" : ""}>${ICON.up}</button><button class="iconbtn" type="button" data-fmove="${i}" data-d="1" aria-label="Move down" ${i === l.length - 1 ? "disabled" : ""}>${ICON.down}</button><button class="iconbtn" type="button" data-fdel="${i}" aria-label="Delete question">${ICON.del}</button></div></div>`).join("");
   }
   $("faqList").addEventListener("input", (e) => { const t = e.target; if (t.dataset.f === undefined) return; draft.faq[+t.dataset.f][t.dataset.k] = t.value; mark(); });
   $("faqList").addEventListener("click", (e) => {
@@ -295,6 +302,56 @@
     renderFaq(); mark();
   });
   $("addFaq").addEventListener("click", () => { draft.faq.push({ q: "", a: "" }); renderFaq(); mark(); $("fq-" + (draft.faq.length - 1)).focus(); });
+
+  // ---------- drag to reorder (mouse and touch) ----------
+  // Hold the ⋮⋮ handle and move up or down; the list reorders as you go. The arrows still work too.
+  function sortable(box, sel, key, done) {
+    let drag = null;
+    box.addEventListener("pointerdown", (e) => {
+      const g = e.target.closest("[data-grip]");
+      if (!g || e.button > 0 || g.style.visibility === "hidden") return;
+      const item = g.closest(sel);
+      if (!item) return;
+      e.preventDefault();
+      drag = { item, pid: e.pointerId, before: [...box.querySelectorAll(sel)].map(key).join("|") };
+      g.setPointerCapture(e.pointerId);
+      item.classList.add("dragging");
+      document.body.classList.add("sorting");
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const y = e.clientY;
+      const others = [...box.querySelectorAll(sel)].filter((x) => x !== drag.item);
+      const next = others.find((x) => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; });
+      if (next) { if (drag.item.nextElementSibling !== next) box.insertBefore(drag.item, next); }
+      else if (others.length && others[others.length - 1].nextElementSibling !== drag.item) others[others.length - 1].after(drag.item);
+      if (y < 90) scrollBy(0, -14); else if (y > innerHeight - 110) scrollBy(0, 14);
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      drag.item.classList.remove("dragging");
+      document.body.classList.remove("sorting");
+      const order = [...box.querySelectorAll(sel)].map(key);
+      const changed = order.join("|") !== drag.before;
+      drag = null;
+      if (changed) done(order);
+    };
+    box.addEventListener("pointerup", end);
+    box.addEventListener("pointercancel", end);
+    // a press on the handle must not open or close a product
+    box.addEventListener("click", (e) => { if (e.target.closest("[data-grip]")) e.preventDefault(); }, true);
+  }
+  sortable($("plist"), ".prod", (el) => el.dataset.id, (ids) => {
+    const byId = new Map(draft.products.map((p) => [p.id, p]));
+    draft.products = ids.map((id) => byId.get(id)).filter(Boolean);
+    renderProducts(); renderSales(); mark();
+  });
+  sortable($("annList"), ".arow", (el) => el.dataset.i, (idx) => {
+    const old = draft.announcements; draft.announcements = idx.map((i) => old[+i]); renderAnn(); mark();
+  });
+  sortable($("faqList"), ".frow", (el) => el.dataset.i, (idx) => {
+    const old = draft.faq; draft.faq = idx.map((i) => old[+i]); renderFaq(); mark();
+  });
 
   // ---------- save / undo ----------
   function renderAll() { renderProducts(); renderAnn(); renderPopup(); renderSales(); renderSite(); mark(); }

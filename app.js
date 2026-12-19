@@ -103,6 +103,7 @@ function clean(s) {
     heroText: S(st.heroText, 220),
     heroButton: S(st.heroButton, 30),
     heroImage: IMG(st.heroImage),
+    heroStyle: ["festive", "plain", "none"].includes(st.heroStyle) ? st.heroStyle : "festive",
     storyTitle: S(st.storyTitle, 100),
     storyText: T(st.storyText, 900),
     categories: [...new Set(arr(st.categories, 12).map((c) => S(c, 40)).filter(Boolean))],

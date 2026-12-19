@@ -62,6 +62,10 @@
   function texts() {
     const st = S.settings;
     $("brand").textContent = st.brand.toUpperCase();
+    const style = st.heroStyle || "festive"; // festive | plain | none (chosen in the admin)
+    $("hero").hidden = style === "none";
+    $("hero").classList.toggle("plain", style === "plain");
+    headerLook();
     $("heroEyebrow").textContent = st.heroEyebrow;
     $("heroTitle").textContent = st.heroTitle || st.brand;
     $("heroText").textContent = st.heroText;
@@ -267,6 +271,8 @@
     }
     products = S.products.filter((p) => !p.hidden);
     texts(); announcements(); cats(); newArrivals(); best(); shop(); faq(); drawBag(); popup();
+    // fade the header only on scroll, never on the first paint
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(".top").classList.add("anim")));
   }
   start();
 })();

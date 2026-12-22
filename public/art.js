@@ -24,7 +24,11 @@
     daisy: (c) => `<ellipse cx="80" cy="112" rx="66" ry="16" fill="#9FD3E0" opacity=".45"/><ellipse cx="80" cy="110" rx="50" ry="10" fill="#BDE3EC" opacity=".6"/><g transform="translate(80 94) scale(1 .55)">${daisy(48, c, "#FFFFFF")}${daisy(30, "#F7F1E7", "#FFFFFF")}<g opacity=".35">${daisy(30, c, "#FFFFFF")}</g></g>${flame(80, 90, 0.9)}`,
   };
 
+  // The colour of the wall behind each candle in the shop.
+  const GROUND = { pillar: "#5B1A2A", floral: "#1F5A45", jar: "#8E1426", flower: "#F2A7B0", urli: "#17414F", poker: "#F6C9CC", bubble: "#C8142F", daisy: "#0E4A58" };
+
   window.RArt = {
+    ground: (kind) => GROUND[kind] || GROUND.pillar,
     kinds: Object.keys(ART),
     names: { pillar: "Pillar candle", floral: "Floral tea light", jar: "Glass jar", flower: "Flower tea light", urli: "Diya urli", poker: "Glass with hearts", bubble: "Bubble candle", daisy: "Floating daisy" },
     draw: (kind, color) => `<svg viewBox="0 0 160 140" aria-hidden="true">${(ART[kind] || ART.pillar)(safe(color))}</svg>`,

@@ -29,10 +29,27 @@ Nothing to install except Node.js (version 18 or newer).
   add a label (NEW, BEST SELLER, LIMITED, SALE); upload a photo; add, delete and reorder candles.
   Price 0 shows "Price on request".
 - **Offers:** the messages in the red bar at the top, and the welcome pop-up with an offer code.
-- **Website text:** the big banner (and an optional banner photo), WhatsApp number, Instagram,
+- **Website text:** the big banner (your candles in a dark room, or a banner photo), WhatsApp number, Instagram,
   categories, the story, and the questions and answers.
 
 Nothing changes on the website until you press **Save changes**. **Undo changes** goes back to the last save.
+
+## How the shop page works
+
+The candles are real-time 3D models, so the shop looks finished before any photos are uploaded.
+An uploaded photo is always shown instead of the model on cards, in quick view and in the bag.
+
+- `public/shop.js`: products, bag, search, WhatsApp message, buttons.
+- `public/stage.js`: the 3D scenes: the banner lit with a match, the new candle, the bestseller thali,
+  the shaped / coloured / packed story, and the candle inside each card.
+- `public/candles.js`: one model per "Candle shape" in the admin, plus flame, wax glow and smoke.
+- `public/vendor/three.min.js`: the three.js 0.188 library (MIT), cut down to the parts used here.
+- `public/art.js`: flat drawings, used in the admin and in browsers without 3D, and the wall colour
+  behind each candle.
+
+Scenes load only as you scroll near them and stop when off screen. With "reduce motion" switched on,
+everything is shown lit and still. The "New" section shows candles labelled NEW and hides when there are none.
+The thali holds up to 12 bestsellers.
 
 ## Where things are kept
 

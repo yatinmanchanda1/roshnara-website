@@ -100,9 +100,9 @@ function glow(mat, u) {
   mat.customProgramCacheKey = () => "rk-glow";
   return mat;
 }
-export const wax = (u, color, o = {}) => glow(new THREE.MeshPhysicalMaterial({ color, roughness: 0.44, clearcoat: 0.35, clearcoatRoughness: 0.35, side: THREE.DoubleSide, ...o }), u);
+export const wax = (u, color, o = {}) => glow(new THREE.MeshStandardMaterial({ color, roughness: 0.4, side: THREE.DoubleSide, ...o }), u);
 const metal = (color, o = {}) => new THREE.MeshStandardMaterial({ color, metalness: 0.95, roughness: 0.3, side: THREE.DoubleSide, ...o });
-const glass = (o = {}) => new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.04, metalness: 0, transparent: true, opacity: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.8, ...o });
+const glass = (o = {}) => new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.04, metalness: 0, transparent: true, opacity: 0.2, forceSinglePass: true, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.8, ...o });
 
 const NOISE = `
   float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -344,7 +344,7 @@ export function shadow(size, strength = 0.42, color = "20,4,8") {
 /** Water that ripples and catches the flame. */
 export function makeWater(w, d, color, seg = 150) {
   const u = { uT: { value: 0 } };
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.12, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.1, metalness: 0.15 });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uT = u.uT;
     sh.vertexShader = sh.vertexShader

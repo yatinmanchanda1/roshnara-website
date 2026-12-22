@@ -34,6 +34,15 @@ Nothing to install except Node.js (version 18 or newer).
 
 Nothing changes on the website until you press **Save changes**. **Undo changes** goes back to the last save.
 
+## Offers
+
+In the admin, under Offers:
+
+- **Offer codes**: percent or rupees off, with an optional smallest order and last day (India time). The customer types
+  the code in the bag, the discount is worked out there and written in the WhatsApp message. Customers cannot list the codes.
+- **Put candles on sale**: cuts the price of all candles, or one category, in one go.
+- **Offer bar** and **welcome pop-up**: each code has a button that puts it in either.
+
 ## How the shop page works
 
 The candles are real-time 3D models, so the shop looks finished before any photos are uploaded.
@@ -47,7 +56,8 @@ An uploaded photo is always shown instead of the model on cards, in quick view a
 - `public/art.js`: flat drawings, used in the admin and in browsers without 3D, and the wall colour
   behind each candle.
 
-Scenes load only as you scroll near them and stop when off screen. With "reduce motion" switched on,
+Scenes load only as you scroll near them, are drawn 30 times a second (60 while you move something) and stop when off screen.
+Computers that cannot keep up get still pictures of the lit candles. With "reduce motion" switched on,
 everything is shown lit and still. The "New" section shows candles labelled NEW and hides when there are none.
 The thali holds up to 12 bestsellers.
 

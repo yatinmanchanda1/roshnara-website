@@ -31,12 +31,11 @@
   };
   const addBtn = (p, cls = "btn add") => `<button class="${cls}" type="button" data-add="${esc(p.id)}" ${p.soldOut ? "disabled" : ""}>${p.soldOut ? "Sold out" : "Add to bag"}</button>`;
   const card = (p) => `<article class="pc${p.soldOut ? " out" : ""}">
-    <button class="ph" type="button" data-view="${esc(p.id)}" aria-label="View ${esc(p.name)}" style="background:${RArt.ground(p.art)}">${pic(p, { live: true })}</button>
+    <button class="ph" type="button" data-view="${esc(p.id)}" aria-label="View ${esc(p.name)}" style="background:${RArt.ground(p.art)}">${pic(p, { live: true, lit: !p.soldOut })}</button>
     ${badgeHtml(p)}
     <h3><button type="button" data-view="${esc(p.id)}">${esc(p.name)}</button></h3>
     ${p.pack ? `<p class="pack">${esc(p.pack)}</p>` : ""}
-    <p class="price">${priceHtml(p)}</p>
-    ${addBtn(p)}
+    <div class="pc-buy"><p class="price">${priceHtml(p)}</p>${addBtn(p)}</div>
   </article>`;
 
   const waNumber = () => S.settings.whatsapp;
@@ -106,10 +105,7 @@
     $("navCats").innerHTML = top + links;
     $("menuList").innerHTML = `<li><a href="#shop" data-cat="All">Shop all</a></li>${used.map((c) => `<li><a href="#shop" data-cat="${esc(c)}">${esc(c)}</a></li>`).join("")}${hasNew ? `<li><a href="#new">New</a></li>` : ""}${hasBest ? `<li><a href="#best">Bestsellers</a></li>` : ""}<li><a href="#order">How to order</a></li><li><a href="#faq">Questions</a></li>`;
     $("footCats").innerHTML = used.map((c) => `<li><a href="#shop" data-cat="${esc(c)}">${esc(c)}</a></li>`).join("");
-    const tile = (c, list) => {
-      const first = list.find((p) => p.image) || list[0];
-      return `<button class="ctile" type="button" data-shopcat="${esc(c)}" aria-pressed="${c === shopCat}"><i style="background:${RArt.ground(first.art)}">${pic(first, { small: true, lit: true })}</i><span><b>${esc(c === "All" ? "Everything" : c)}</b><small>${list.length} ${list.length === 1 ? "candle" : "candles"}</small></span></button>`;
-    };
+    const tile = (c, list) => `<button type="button" data-shopcat="${esc(c)}" aria-pressed="${c === shopCat}">${esc(c === "All" ? "Everything" : c)}<small>${list.length}</small></button>`;
     $("shopTabs").innerHTML = products.length ? tile("All", products) + used.map((c) => tile(c, products.filter((p) => p.category === c))).join("") : "";
   }
 
@@ -122,7 +118,7 @@
     const g = RArt.ground(p.art), water = p.art === "daisy" && !p.image;
     const [cr, cg, cb] = [1, 3, 5].map((i) => parseInt(g.slice(i, i + 2), 16));
     sec.classList.toggle("pale", !water && cr * 0.3 + cg * 0.59 + cb * 0.11 > 150); // dark words on a light wall
-    sec.style.setProperty("--ground", water ? "#07242C" : g);
+    sec.style.setProperty("--ground", water ? "#0A1416" : g);
     sec.innerHTML = `<div class="new-pic">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : no3d ? RArt.draw(p.art, p.color) : `<canvas id="new3d" aria-hidden="true"></canvas>`}</div>
       <div class="new-in"><p class="new-flag">New in ${esc(p.category || "the shop")}</p><h2 id="newH">${esc(p.name)}</h2><p>${esc(p.description)}</p>
       <p class="price big">${priceHtml(p)}${p.pack ? ` <small>${esc(p.pack)}</small>` : ""}</p>
@@ -157,6 +153,7 @@
       && (!q || [p.name, p.category, p.pack, p.description].join(" ").toLowerCase().includes(q)));
     $("shopGrid").innerHTML = list.length ? list.map(card).join("") : `<p class="empty">${q ? `No candles match "${esc(query.trim())}". Try another word, or message us on WhatsApp.` : "New candles are being poured. Message us on WhatsApp to ask what is ready."}</p>`;
     mount($("shopGrid"));
+    $("shopCount").classList.toggle("sr", !q); // the filters already show their own numbers
     $("shopCount").textContent = `${list.length} ${list.length === 1 ? "candle" : "candles"}${q ? ` for "${query.trim()}"` : ""}${shopCat !== "All" ? ` in ${shopCat}` : ""}`;
     document.querySelectorAll("[data-shopcat]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.shopcat === shopCat));
   }
@@ -192,19 +189,54 @@
     $("subtotal").textContent = rs(sum) + (ask ? " +" : "");
     $("bagNote").textContent = ask ? "Some candles are priced on request. We confirm the final total and delivery charge on WhatsApp." : "We confirm the final total and delivery charge on WhatsApp.";
     mount($("bagItems"));
-    const text = orderText(items, sum, $("code").value.trim().toUpperCase());
+    const cut = offerCut(sum, items.length);
+    $("subtotal").parentElement.classList.toggle("minor", cut > 0);
+    $("offRow").hidden = $("totalRow").hidden = !cut;
+    if (cut) { $("offName").textContent = `${offer.code}, ${offerName(offer)}`; $("offAmount").textContent = "−" + rs(cut); $("total").textContent = rs(sum - cut) + (ask ? " +" : ""); }
+    const text = orderText(items, sum, cut);
     $("orderWa").href = waLink(text);
     // the same message, shown in the "how to order" section
     const sample = products.filter((p) => !p.soldOut).slice(0, 2).map((p, i) => ({ p, q: i + 1 }));
-    $("chatText").textContent = (items.length ? text : orderText(sample, sample.reduce((s, { p, q }) => s + priceNow(p) * q, 0), "")).trim();
+    $("chatText").textContent = (items.length ? text : orderText(sample, sample.reduce((s, { p, q }) => s + priceNow(p) * q, 0), 0, true)).trim();
     $("chatNote").textContent = items.length ? "This is your message, typed out and ready to send." : "An example. Your own order appears here as you fill your bag.";
     $("chatBag").hidden = !items.length;
   }
-  function orderText(items, sum, code) {
+  // ---------- offer code ----------
+  // The server says whether the typed code is running; the bag works out the money.
+  let offer = null, askedCode = "";
+  const offerName = (o) => (o.kind === "percent" ? `${o.value}% off` : `${rs(o.value)} off`);
+  function codeSay(msg, bad) { const m = $("codeMsg"); m.hidden = !msg; m.textContent = msg; m.classList.toggle("bad", !!bad); }
+  /** How much the code takes off this order, and the line under the code box. */
+  function offerCut(sum, any) {
+    if (!offer || !any) return 0;
+    if (offer.kind === "manual") { codeSay("Code added. We take the offer off when we confirm your order."); return 0; }
+    if (sum < offer.min) { codeSay(`Add ${rs(offer.min - sum)} more to use this code. It is for orders of ${rs(offer.min)} or more.`, true); return 0; }
+    if (!sum) { codeSay("Code added. We work out the offer when we confirm your price."); return 0; }
+    codeSay(`Code applied: ${offerName(offer)}.`);
+    return offer.kind === "percent" ? Math.round(sum * offer.value / 100) : Math.min(sum, offer.value);
+  }
+  async function checkCode() {
+    const code = $("code").value.trim().toUpperCase();
+    if (code === askedCode) return;
+    askedCode = code; offer = null; codeSay(""); drawBag();
+    if (!code) return;
+    let r;
+    try {
+      const a = await fetch("/api/offer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+      if (!a.ok) throw new Error(); r = await a.json();
+    } catch { if (askedCode === code) { askedCode = ""; codeSay("We could not check this code. Please try again.", true); } return; }
+    if (askedCode !== code) return; // typed on since
+    if (r.ok) { offer = r; drawBag(); }
+    else codeSay(r.reason === "ended" ? "This offer has ended." : r.reason === "off" ? "This offer is not running right now." : "We do not know this code. Please check the spelling.", true);
+  }
+  function orderText(items, sum, cut, example) {
     let t = `Hello ${S.settings.brand}! I would like to order:\n`;
     for (const { p, q } of items) t += `• ${p.name}${p.pack ? ` (${p.pack})` : ""} × ${q}${p.price ? ` = ${rs(priceNow(p) * q)}` : " (price on request)"}\n`;
     if (sum) t += `Subtotal: ${rs(sum)}\n`;
-    if (code) t += `Offer code: ${code}\n`;
+    if (offer && !example) {
+      if (cut) t += `Offer code: ${offer.code} (${offerName(offer)}, -${rs(cut)})\nTotal: ${rs(sum - cut)}\n`;
+      else if (sum >= offer.min) t += `Offer code: ${offer.code}\n`;
+    }
     return t;
   }
   /** A spark flies from the button to the bag. */
@@ -273,7 +305,7 @@
       store.set(key, true);
       if (o.code) {
         $("popCode").hidden = false; $("popCode").textContent = o.code;
-        $("code").value = o.code; drawBag();
+        $("code").value = o.code; checkCode();
         try { await navigator.clipboard.writeText(o.code); toast("Code copied. It is also added to your bag."); } catch { toast("Your code is added to your bag."); }
         $("popYes").textContent = "Start shopping";
         $("popYes").onclick = () => $("pop").close();
@@ -303,7 +335,8 @@
   $("bagBtn").addEventListener("click", () => { drawBag(); openDrawer("bag"); });
   $("qvClose").addEventListener("click", () => $("qv").close());
   $("qv").addEventListener("click", (e) => { if (e.target === $("qv")) $("qv").close(); });
-  $("code").addEventListener("input", drawBag);
+  $("code").addEventListener("input", () => { clearTimeout(checkCode.t); checkCode.t = setTimeout(checkCode, 450); });
+  $("code").addEventListener("change", checkCode);
   $("searchBtn").addEventListener("click", () => { const f = $("searchForm"); f.hidden = !f.hidden; headerLook(); if (!f.hidden) $("q").focus(); });
   // The header is clear over the banner, solid below it. It steps aside while you scroll down
   // and comes back as soon as you scroll up.
@@ -315,12 +348,10 @@
     bar.classList.toggle("clear", y < 20 && $("searchForm").hidden && hero && !hero.hidden);
     if (Math.abs(y - lastY) > 6) { bar.classList.toggle("away", y > lastY && y > 300 && $("searchForm").hidden && !bar.contains(document.activeElement)); lastY = y; }
   }
-  // Wax runs down from a section as it leaves the screen; the story moves with the scroll.
-  const drips = document.querySelectorAll(".drip");
+  // The story moves with the scroll.
   let storyP = 0;
   function onScroll() {
     headerLook();
-    drips.forEach((d) => { const y = d.parentElement.getBoundingClientRect().bottom; d.style.transform = `scaleY(${still ? 0.7 : Math.max(0.12, Math.min(1, 1.12 - y / innerHeight))})`; });
     const box = $("story").querySelector(".pin").parentElement.getBoundingClientRect(), pin = document.querySelector(".pin"), run = $("story").classList.contains("run") ? innerHeight * 2.6 : 0;
     storyP = run ? Math.max(0, Math.min(1, (-box.top + innerHeight * 0.12) / (run + innerHeight * 0.05))) : 0;
     const at = storyP < 0.36 ? 0 : storyP < 0.62 ? 1 : 2;
@@ -357,10 +388,10 @@
     }
     const fresh = products.find((p) => p.badge === "NEW");
     if (fresh && $("new3d")) stage.whenNear($("new3d"), () => stage.spotlight($("new3d"), fresh, RArt.ground(fresh.art)));
-    if (bestList.length) stage.whenNear($("thali3d"), () => { turntable = stage.thali($("thali3d"), "#F4B4BD", { onFront: bestFront, onOpen: (i) => quickView(bestList[i].id) }); turntable.set(bestList); });
-    if (!still) $("story").classList.add("run");
+    if (bestList.length) stage.whenNear($("thali3d"), () => { turntable = stage.thali($("thali3d"), "#E7DFD9", { onFront: bestFront, onOpen: (i) => quickView(bestList[i].id) }); turntable.set(bestList); });
+    if (!stage.still) $("story").classList.add("run");
     onScroll();
-    stage.whenNear($("story3d"), () => stage.story($("story3d"), "#7D0F20", () => storyP));
+    stage.whenNear($("story3d"), () => stage.story($("story3d"), "#240D0E", () => storyP));
     let view; const open3d = () => (view ||= stage.closeUp($("qv3d")));
     closeUp = { show: (...a) => open3d().show(...a), toggle: () => open3d().toggle() };
     mount(document);

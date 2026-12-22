@@ -144,8 +144,24 @@ function clean(s) {
       };
     })
     .filter((x) => x.name);
+  const cid = ids(), codes = new Set();
+  const coupons = arr(s.coupons, 30)
+    .map((c) => {
+      c = c || {};
+      const kind = c.kind === "amount" ? "amount" : "percent";
+      return {
+        id: cid(c.id),
+        code: S(c.code, 30).toUpperCase().replace(/[^A-Z0-9-]/g, ""),
+        kind,
+        value: N(c.value, kind === "percent" ? 90 : 1e6),
+        min: N(c.min),
+        ends: typeof c.ends === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.ends) ? c.ends : "",
+        active: B(c.active),
+      };
+    })
+    .filter((c) => c.code && c.value && !codes.has(c.code) && codes.add(c.code));
   const faq = arr(s.faq, 20).map((f) => ({ q: S(f && f.q, 160), a: T(f && f.a, 700) })).filter((f) => f.q && f.a);
-  return { settings, announcements, popup, products, faq, updatedAt: new Date().toISOString() };
+  return { settings, announcements, popup, coupons, products, faq, updatedAt: new Date().toISOString() };
 }
 
 // ---------- helpers ----------
@@ -189,7 +205,23 @@ async function api(req, res, route) {
   if (req.method !== "GET" && (!sameOrigin(req) || !String(req.headers["content-type"] || "").startsWith("application/json")))
     return json(res, 403, { error: "Request refused." });
 
-  if (route === "/api/store" && req.method === "GET") return json(res, 200, clean(await storage.getStore()));
+  if (route === "/api/store" && req.method === "GET") {
+    const store = clean(await storage.getStore());
+    if (!isAdmin(req)) delete store.coupons; // customers have to know a code, they cannot list them
+    return json(res, 200, store);
+  }
+  // A customer typed an offer code in the bag. The shop only learns about the code that was typed.
+  if (route === "/api/offer" && req.method === "POST") {
+    let body; try { body = await readBody(req, 1024); } catch { return json(res, 400, { error: "Bad request." }); }
+    const code = S(body.code, 30).toUpperCase(), store = clean(await storage.getStore());
+    const c = store.coupons.find((x) => x.code === code);
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD in India
+    if (c && c.active && (!c.ends || c.ends >= today)) return json(res, 200, { ok: true, code, kind: c.kind, value: c.value, min: c.min });
+    if (c) return json(res, 200, { ok: false, reason: c.active ? "ended" : "off" });
+    // a pop-up code without a discount set up: pass it on, the shop applies it by hand
+    if (code && store.popup.active && store.popup.code === code) return json(res, 200, { ok: true, code, kind: "manual", value: 0, min: 0 });
+    return json(res, 200, { ok: false, reason: "unknown" });
+  }
   if (route === "/api/me" && req.method === "GET") return json(res, 200, { admin: isAdmin(req), passwordSet: !!adminSecret(), canSave: storage.canSave });
 
   if (route === "/api/login" && req.method === "POST") {

@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/admin.css">
 <script src="/art.js" defer></script>
 <script src="/admin.js" defer></script>
@@ -52,14 +52,33 @@
     </section>
 
     <section id="tab-offers" class="tab" hidden>
-      <div class="thead"><div><h2>Offers</h2><p class="muted">The offer bar runs across the top of every page. The pop-up shows once to each visitor.</p></div></div>
+      <div class="thead"><div><h2>Offers</h2><p class="muted">Offer codes, sales, the bar at the top of the shop and the welcome pop-up.</p></div></div>
+      <div class="panel">
+        <h3>Offer codes</h3>
+        <p class="muted">A customer types the code in their bag and the discount comes off. The code and the new total are in their WhatsApp message.</p>
+        <div id="couponList" class="coupons"></div>
+        <button class="btn sm" type="button" id="addCoupon">+ Add offer code</button>
+      </div>
+      <div class="panel">
+        <h3>Put candles on sale</h3>
+        <p class="muted">Cuts the price of many candles at once. The website shows the old price crossed out. For one candle, open it under Products.</p>
+        <div class="salebar">
+          <div><label for="saleCat">Which candles</label><select id="saleCat"></select></div>
+          <div><label for="salePct">Percent off</label><input id="salePct" type="number" min="1" max="90" step="1" inputmode="numeric" placeholder="20"></div>
+          <button class="btn" type="button" id="saleGo">Put on sale</button>
+          <button class="btn line" type="button" id="saleEnd">End their sale</button>
+        </div>
+        <div id="saleList" class="salelist"></div>
+      </div>
       <div class="panel">
         <h3>Offer bar messages</h3>
+        <p class="muted">These run across the top of the shop, one after the other.</p>
         <div id="annList" class="alist"></div>
         <button class="btn line sm" type="button" id="addAnn">+ Add message</button>
       </div>
       <div class="panel">
         <h3>Welcome pop-up</h3>
+        <p class="muted">Shows once to each visitor.</p>
         <label class="switch"><input type="checkbox" id="popActive"><span>Show the pop-up on the website</span></label>
         <div class="g2">
           <div><label for="popEyebrow">Small line above</label><input id="popEyebrow" maxlength="60"></div>
@@ -68,12 +87,7 @@
           <div><label for="popCode">Offer code</label><input id="popCode" maxlength="30" placeholder="WELCOME10"></div>
           <div><label for="popButton">Button text</label><input id="popButton" maxlength="40"></div>
         </div>
-        <p class="muted small">Customers' WhatsApp orders include the code they enter, so you can apply the discount when you confirm.</p>
-      </div>
-      <div class="panel">
-        <h3>Sale prices</h3>
-        <p class="muted">To put a candle on sale, open it under Products and fill in its sale price. The website shows the old price crossed out.</p>
-        <div id="saleList" class="salelist"></div>
+        <p class="small" id="popCodeNote"></p>
       </div>
     </section>
 

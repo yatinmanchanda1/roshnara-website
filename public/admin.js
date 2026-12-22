@@ -29,9 +29,9 @@
     if (!r.ok) throw new Error(data.error || "Something went wrong.");
     return data;
   }
-  function confirmBox(title, text) {
+  function confirmBox(title, text, yes = "Delete") {
     return new Promise((resolve) => {
-      $("cTitle").textContent = title; $("cText").textContent = text;
+      $("cTitle").textContent = title; $("cText").textContent = text; $("cYes").textContent = yes; $("cYes").classList.toggle("danger", yes === "Delete");
       const d = $("confirm"); d.showModal();
       const done = (v) => { d.close(); $("cYes").onclick = $("cNo").onclick = null; resolve(v); };
       $("cYes").onclick = () => done(true); $("cNo").onclick = () => done(false);
@@ -57,13 +57,13 @@
     finally { $("loginBtn").disabled = false; }
   });
   $("logout").addEventListener("click", async () => {
-    if (dirty() && !(await confirmBox("Log out without saving?", "Your unsaved changes will be lost."))) return;
+    if (dirty() && !(await confirmBox("Log out without saving?", "Your unsaved changes will be lost.", "Log out"))) return;
     try { await call("POST", "/api/logout", {}); } catch {}
     saved = draft = null; location.reload();
   });
 
   async function openApp() {
-    if (!draft) { saved = await call("GET", "/api/store"); draft = copy(saved); }
+    if (!draft) { saved = await call("GET", "/api/store"); draft = copy(saved); draft.coupons ||= []; saved.coupons ||= []; }
     $("app").hidden = false;
     renderAll();
   }
@@ -132,6 +132,7 @@
           </div>
           <div class="prow">
             <div><button class="iconbtn" type="button" data-move="${esc(p.id)}" data-d="-1" aria-label="Move up" ${i === 0 ? "disabled" : ""}>${ICON.up}</button><button class="iconbtn" type="button" data-move="${esc(p.id)}" data-d="1" aria-label="Move down" ${i === n - 1 ? "disabled" : ""}>${ICON.down}</button></div>
+            <button class="btn line sm" type="button" data-dup="${esc(p.id)}">Duplicate</button>
             <button class="btn line sm" type="button" data-delp="${esc(p.id)}">${ICON.del} Delete product</button>
           </div>
         </div>
@@ -192,6 +193,12 @@
       [list[i], list[j]] = [list[j], list[i]]; renderProducts(); mark();
       document.querySelector(`.prod[data-id="${CSS.escape(b.dataset.move)}"] [data-move][data-d="${b.dataset.d}"]`)?.focus();
     }
+    if (b.dataset.dup) {
+      const i = list.findIndex((x) => x.id === b.dataset.dup), c = { ...copy(list[i]), id: newId("p") };
+      c.name = (c.name + " copy").trim().slice(0, 80); c.hidden = true;
+      list.splice(i + 1, 0, c); open.delete(b.dataset.dup); open.add(c.id); renderProducts(); renderSales(); mark();
+      $("name-" + c.id).focus(); $("name-" + c.id).select(); toast("Copied. The copy is hidden until you untick Hide from website.");
+    }
     if (b.dataset.noimg) { list.find((x) => x.id === b.dataset.noimg).image = ""; renderProducts(); mark(); }
     if (b.dataset.delp) {
       const p = list.find((x) => x.id === b.dataset.delp);
@@ -219,7 +226,93 @@
     return (await call("POST", "/api/upload", { data })).url;
   }
 
-  // ---------- offers ----------
+  // ---------- offer codes ----------
+  const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const day = (d) => new Date(d + "T00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const cutName = (c) => (c.kind === "percent" ? `${c.value}% off` : `${rs(c.value)} off`);
+  const couponBad = (c) => !c.code ? "Type a code, like DIWALI20." : draft.coupons.some((o) => o !== c && o.code === c.code) ? "Another offer already uses this code."
+    : !c.value ? "Fill in how much comes off." : c.kind === "percent" && c.value > 90 ? "The most you can take off is 90%." : "";
+  function couponState(c) {
+    const bad = couponBad(c);
+    if (bad) return [bad, "red", "Not ready"];
+    const what = `${cutName(c)}${c.min ? ` orders of ${rs(c.min)} or more` : " any order"}${c.ends ? `, until ${day(c.ends)}` : ", no end date"}.`;
+    return !c.active ? [what, "grey", "Off"] : c.ends && c.ends < today() ? [what, "grey", "Ended"] : [what, "green", "Running"];
+  }
+  function renderCoupons() {
+    $("couponList").innerHTML = draft.coupons.length ? draft.coupons.map((c) => `<div class="coupon" data-c="${esc(c.id)}">
+      <div class="cgrid">
+        <div class="ccode"><label for="cc-${c.id}">Code</label><input id="cc-${c.id}" data-k="code" value="${esc(c.code)}" maxlength="30" placeholder="DIWALI20" autocomplete="off"></div>
+        <div><label for="ck-${c.id}">Discount</label><select id="ck-${c.id}" data-k="kind"><option value="percent" ${c.kind === "percent" ? "selected" : ""}>Percent (%)</option><option value="amount" ${c.kind === "amount" ? "selected" : ""}>Rupees (₹)</option></select></div>
+        <div><label for="cv-${c.id}">How much</label><input id="cv-${c.id}" data-k="value" type="number" min="1" step="1" inputmode="numeric" value="${c.value || ""}" placeholder="20"></div>
+        <div><label for="cm-${c.id}">Smallest order (₹)</label><input id="cm-${c.id}" data-k="min" type="number" min="0" step="1" inputmode="numeric" value="${c.min || ""}" placeholder="Any"></div>
+        <div><label for="ce-${c.id}">Last day</label><input id="ce-${c.id}" data-k="ends" type="date" value="${esc(c.ends)}"></div>
+      </div>
+      <p class="cstate"></p>
+      <div class="cact"><label class="switch"><input type="checkbox" data-k="active" ${c.active ? "checked" : ""}><span>Running</span></label>
+        <button class="btn line sm" type="button" data-cbar>Show in offer bar</button><button class="btn line sm" type="button" data-cpop>Use in pop-up</button>
+        <button class="iconbtn" type="button" data-cdel aria-label="Delete offer code">${ICON.del}</button></div></div>`).join("")
+      : `<p class="muted">No offer codes yet.</p>`;
+    couponStates();
+  }
+  function couponStates() {
+    for (const el of $("couponList").querySelectorAll(".coupon")) {
+      const c = draft.coupons.find((x) => x.id === el.dataset.c), [text, tone, word] = couponState(c);
+      el.querySelector(".cstate").innerHTML = `<span class="chip ${tone}">${word}</span> ${esc(text)}`;
+      el.querySelectorAll("[data-cbar],[data-cpop]").forEach((b) => (b.disabled = !!couponBad(c)));
+    }
+    popNote();
+  }
+  /** Warn when the pop-up promises a code that does nothing. */
+  function popNote() {
+    const code = draft.popup.code, c = draft.coupons.find((x) => x.code === code), ok = c && couponState(c)[2] === "Running";
+    $("popCodeNote").textContent = !code ? "" : ok ? `This code gives ${cutName(c)}.` : c ? "This code is not running, so customers cannot use it. Turn it on under Offer codes." : "This code has no discount under Offer codes, so nothing comes off in the bag. Add it there, or take the discount off yourself when you confirm.";
+    $("popCodeNote").className = "small " + (!code || ok ? "muted" : "warn");
+  }
+  $("couponList").addEventListener("input", (e) => {
+    const t = e.target, row = t.closest(".coupon"), k = t.dataset.k; if (!row || !k) return;
+    const c = draft.coupons.find((x) => x.id === row.dataset.c);
+    if (k === "active") c.active = t.checked;
+    else if (k === "value" || k === "min") c[k] = Math.max(0, Math.round(Number(t.value) || 0));
+    else if (k === "code") { c.code = t.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""); if (t.value !== c.code) t.value = c.code; }
+    else c[k] = t.value;
+    couponStates(); mark();
+  });
+  $("couponList").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"), row = e.target.closest(".coupon"); if (!b || !row) return;
+    const c = draft.coupons.find((x) => x.id === row.dataset.c);
+    if (b.dataset.cbar !== undefined) {
+      draft.announcements.unshift({ id: newId("a"), text: `${cutName(c)}${c.min ? ` orders of ${rs(c.min)} or more` : " your order"} with code ${c.code}${c.ends ? `, until ${day(c.ends)}` : ""}`.slice(0, 140), active: true });
+      renderAnn(); mark(); toast("Added to the offer bar messages below.");
+    }
+    if (b.dataset.cpop !== undefined) {
+      Object.assign(draft.popup, { active: true, eyebrow: draft.popup.eyebrow || "You've got", title: cutName(c).toUpperCase(), text: `${c.min ? `orders of ${rs(c.min)} or more` : "your order"}. The code is added to your bag for you.`, code: c.code, button: draft.popup.button || "Yes, I want it" });
+      renderPopup(); mark(); toast("The welcome pop-up now shows this offer.");
+    }
+    if (b.dataset.cdel !== undefined && (await confirmBox(`Delete the code "${c.code || "new offer"}"?`, "Customers cannot use it after you save."))) { draft.coupons = draft.coupons.filter((x) => x !== c); renderCoupons(); mark(); }
+  });
+  $("addCoupon").addEventListener("click", () => {
+    const c = { id: newId("c"), code: "", kind: "percent", value: 0, min: 0, ends: "", active: true };
+    draft.coupons.unshift(c); renderCoupons(); mark(); $("cc-" + c.id).focus();
+  });
+
+  // ---------- sale on many candles ----------
+  const inSale = () => draft.products.filter((p) => p.price && ($("saleCat").value === "*" || p.category === $("saleCat").value));
+  $("saleGo").addEventListener("click", () => {
+    const pct = Math.round(Number($("salePct").value));
+    if (!(pct >= 1 && pct <= 90)) { $("salePct").focus(); return toast("Type a percent from 1 to 90.", true); }
+    const list = inSale();
+    if (!list.length) return toast("None of these candles has a price yet.", true);
+    list.forEach((p) => { const s = Math.max(1, Math.round(p.price * (100 - pct) / 100)); p.salePrice = s < p.price ? s : 0; });
+    renderProducts(); renderSales(); mark(); toast(`${list.length} ${list.length === 1 ? "candle is" : "candles are"} ${pct}% off. Press Save changes to put it on the website.`);
+  });
+  $("saleEnd").addEventListener("click", () => {
+    const list = inSale().filter((p) => p.salePrice);
+    if (!list.length) return toast("None of these candles is on sale.", true);
+    list.forEach((p) => { p.salePrice = 0; });
+    renderProducts(); renderSales(); mark(); toast(`Sale ended for ${list.length} ${list.length === 1 ? "candle" : "candles"}. Press Save changes.`);
+  });
+
+  // ---------- offer bar and pop-up ----------
   function renderAnn() {
     const list = draft.announcements;
     $("annList").innerHTML = list.length ? list.map((a, i) => `<div class="arow" data-i="${i}">
@@ -249,14 +342,18 @@
   const POP = { popActive: "active", popEyebrow: "eyebrow", popTitle: "title", popText: "text", popCode: "code", popButton: "button" };
   function renderPopup() {
     for (const [id, k] of Object.entries(POP)) { const el = $(id); if (el.type === "checkbox") el.checked = draft.popup[k]; else el.value = draft.popup[k]; }
+    popNote();
   }
   for (const [id, k] of Object.entries(POP)) $(id).addEventListener("input", (e) => {
     const t = e.target;
     draft.popup[k] = t.type === "checkbox" ? t.checked : k === "code" ? t.value.toUpperCase().replace(/[^A-Z0-9-]/g, "") : t.value;
     if (k === "code" && t.value !== draft.popup.code) t.value = draft.popup.code;
-    mark();
+    popNote(); mark();
   });
   function renderSales() {
+    const cur = $("saleCat").value, cats = [...new Set(draft.products.map((p) => p.category).filter(Boolean))];
+    $("saleCat").innerHTML = `<option value="*">All candles</option>` + cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    $("saleCat").value = cats.includes(cur) ? cur : "*";
     const on = draft.products.filter((p) => p.salePrice && p.price && p.salePrice < p.price);
     $("saleList").innerHTML = on.length ? on.map((p) => `<p><span>${esc(p.name)}</span><span><s>${rs(p.price)}</s>${rs(p.salePrice)}</span></p>`).join("") : `<p class="muted">No candles are on sale right now.</p>`;
   }
@@ -354,14 +451,16 @@
   });
 
   // ---------- save / undo ----------
-  function renderAll() { renderProducts(); renderAnn(); renderPopup(); renderSales(); renderSite(); mark(); }
+  function renderAll() { renderProducts(); renderCoupons(); renderAnn(); renderPopup(); renderSales(); renderSite(); mark(); }
   $("undo").addEventListener("click", async () => {
-    if (!(await confirmBox("Undo all unsaved changes?", "Everything goes back to how it was at the last save."))) return;
+    if (!(await confirmBox("Undo all unsaved changes?", "Everything goes back to how it was at the last save.", "Undo changes"))) return;
     draft = copy(saved); renderAll(); toast("Changes undone.");
   });
   $("save").addEventListener("click", async () => {
     const unnamed = draft.products.find((p) => !p.name.trim());
     if (unnamed) { open.add(unnamed.id); document.querySelector('[data-tab="products"]').click(); $("filter").value = ""; renderProducts(); $("name-" + unnamed.id).focus(); toast("Give every product a name before saving.", true); return; }
+    const badOffer = draft.coupons.find(couponBad);
+    if (badOffer) { document.querySelector('[data-tab="offers"]').click(); $((couponBad(badOffer).includes("come") || couponBad(badOffer).includes("90%") ? "cv-" : "cc-") + badOffer.id).focus(); toast(couponBad(badOffer), true); return; }
     if (!draft.settings.whatsapp || draft.settings.whatsapp.length < 10) { document.querySelector('[data-tab="site"]').click(); $("s-whatsapp").focus(); toast("Please enter the WhatsApp number with country code, like 919873342241.", true); return; }
     $("save").disabled = true; $("saveState").textContent = "Saving…";
     try {

@@ -3,10 +3,21 @@
 // A scene is only drawn while it is on screen.
 import { THREE, makeCandle, makeMatch, makeWater, shadow, lathe, scallop, once, metal, glass, wax, clamp, mix, smooth } from "./candles.js";
 
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Computers without a real graphics chip get still pictures of the lit candles instead of moving ones.
+const weak = (() => {
+  const get = (o) => {
+    const x = document.createElement("canvas").getContext("webgl2", o); if (!x) return "";
+    const info = x.getExtension("WEBGL_debug_renderer_info"), name = String(x.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : x.RENDERER) || "unknown");
+    x.getExtension("WEBGL_lose_context")?.loseContext(); return name;
+  };
+  const strict = get({ failIfMajorPerformanceCaveat: true });
+  return strict ? /swiftshader|llvmpipe|software|basic render/i.test(strict) : !!get({});
+})();
+const calmStart = weak || matchMedia("(prefers-reduced-motion: reduce)").matches;
+let still = calmStart; // also turned on later if the device cannot keep up, see tune()
 const touch = matchMedia("(hover: none)").matches;
 const DPR = Math.min(devicePixelRatio || 1, touch ? 1.75 : 2);
-const MAX_PIXELS = touch ? 1.1e6 : 1.7e6; // large scenes are drawn a little softer to stay smooth
+const MAX_PIXELS = weak ? 0.45e6 : touch ? 0.9e6 : 1.4e6; // large scenes are drawn a little softer to stay smooth
 const V3 = THREE.Vector3;
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 
@@ -39,70 +50,103 @@ function newScene(bg, envPower) {
 function draw(view) {
   const c = view.canvas, w = c.width, h = c.height;
   if (!w || !h) return;
-  if (w > bufW || h > bufH) { bufW = Math.max(bufW, w); bufH = Math.max(bufH, h); R.setSize(bufW, bufH, false); }
+  // The shared drawing area is as big as the largest scene on screen, no bigger: its whole size is paid for each time.
+  let W = w, H = h;
+  for (const v of views) if (v.on) { W = Math.max(W, v.canvas.width); H = Math.max(H, v.canvas.height); }
+  if (W > bufW || H > bufH || W * H < bufW * bufH * 0.6) { bufW = W; bufH = H; R.setSize(bufW, bufH, false); }
   R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h);
   R.render(view.scene, view.camera);
   view.ctx.drawImage(R.domElement, 0, bufH - h, w, h, 0, 0, w, h);
 }
+// Flames look alive at 30 pictures a second; 60 is kept for what the visitor is moving. Only one scene
+// is drawn per tick, so two scenes on screen never add up to a slow page.
+let scrolled = 0, stamp = 0; // stamp: goes up when still pictures need drawing again
+addEventListener("scroll", () => { scrolled = performance.now(); }, { passive: true });
 function frame(now) {
   raf = 0;
-  const t = now / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
-  let more = false;
-  tune(now);
-  for (const v of views) if (v.on && v.ready !== false && v.canvas.width) { const keep = v.update(t, dt); draw(v); if (keep !== false) more = true; else v.on = false; }
-  if (more && !still) raf = requestAnimationFrame(frame); else last = 0;
+  const modal = document.querySelector("dialog[open]");
+  const active = [...views].filter((v) => v.on && v.ready !== false && v.canvas.width && (!modal || modal.contains(v.canvas)));
+  if (still) {
+    // one scene per tick, and only if something changed since it was last drawn
+    const v = active.find((x) => x.stamp !== stamp);
+    last = 0; if (!v) return;
+    v.stamp = stamp; v.update(now / 1000, 0.016); draw(v); return wake(false);
+  }
+  tune(now); last = now;
+  let next = null, most = 0;
+  for (const v of active) {
+    const gap = v.busy && v.busy(now) ? 1000 / 60 : now - scrolled < 150 ? 50 : 1000 / 30, due = (now - (v.drawn || 0)) / gap;
+    if (due > 0.88 && due > most) { most = due; next = v; }
+  }
+  if (next) {
+    const dt = Math.min(0.06, (now - (next.drawn || now - 16)) / 1000); next.drawn = now;
+    const keep = next.update(now / 1000, dt); draw(next); if (keep === false) next.on = false;
+  }
+  if (active.length) wake(false); else last = 0;
 }
-// If a device cannot keep up, lower the sharpness of what is on screen, step by step.
-let ticks = 0, since = 0;
+// If a device cannot keep up, first draw a little softer, then stop the constant movement altogether.
+let ticks = 0, since = 0, quiet = 0, strikes = 0;
+document.addEventListener("visibilitychange", () => { last = 0; quiet = performance.now() + 1500; });
 function tune(now) {
-  if (!last || now - since > 4000) { ticks = 0; since = now; }
-  if (++ticks < 45) return;
-  const ms = (now - since) / ticks; ticks = 0; since = now;
-  if (ms > 20 && ms < 200) for (const v of views) if (v.on && v.fit && v.q > 0.55) { v.q *= 0.8; v.fit(); }
+  if (!last || now - last > 2500 || now < quiet) { ticks = 0; since = now; return; }
+  ticks++;
+  const ms = (now - since) / ticks;
+  if (ticks < 24 && !(ticks >= 8 && ms > 45)) return;
+  ticks = 0; since = now;
+  if (ms > 90) return calm();
+  if (ms < 23) { strikes = 0; return; }
+  let softer = false;
+  for (const v of views) if (v.on && v.fit && v.q > 0.6) { v.q = ms > 45 ? 0.6 : Math.max(0.6, v.q * 0.8); v.fit(); softer = true; }
+  if (softer) strikes = 0; else if (ms > 38 && ++strikes >= 2) calm();
 }
-const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+function calm() {
+  still = true;
+  for (const [cv, v] of live) { views.delete(v); if (cv.isConnected) paint(cv); }
+  live.clear(); wake();
+}
+const wake = (redraw = true) => { if (redraw) stamp++; if (!raf) raf = requestAnimationFrame(frame); };
 
 /** A scene tied to a canvas on the page: follows its size, runs only while visible. */
-function addView(canvas, { scene, camera, update, resize }) {
-  const v = { canvas, ctx: canvas.getContext("2d", { alpha: false }), scene, camera, update, on: false, w: 0, h: 0, q: 1 };
+function addView(canvas, { scene, camera, update, resize, busy }) {
+  const v = { canvas, ctx: canvas.getContext("2d", { alpha: false }), scene, camera, update, busy, on: false, w: 0, h: 0, q: 1 };
   const fit = () => {
     const r = canvas.getBoundingClientRect();
     if (!r.width || !r.height) return;
     v.w = r.width; v.h = r.height;
-    const k = Math.min(DPR, Math.max(1, Math.sqrt(MAX_PIXELS / (r.width * r.height)))) * v.q, W = Math.round(r.width * k), H = Math.round(r.height * k);
+    const k = Math.min(DPR, Math.max(weak ? 0.5 : 0.8, Math.sqrt(MAX_PIXELS / (r.width * r.height)))) * v.q, W = Math.round(r.width * k), H = Math.round(r.height * k);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
     resize && resize(v); wake();
   };
   v.ro = new ResizeObserver(fit); v.ro.observe(canvas);
-  v.io = new IntersectionObserver(([e]) => { v.on = e.isIntersecting; if (v.on) wake(); }, { rootMargin: "80px" }); v.io.observe(canvas);
+  v.io = new IntersectionObserver(([e]) => { v.on = e.isIntersecting && e.intersectionRect.height > 2; if (v.on) wake(false); }, { threshold: [0, 0.01, 0.03] }); v.io.observe(canvas);
   v.fit = fit;
   v.remove = () => { v.ro.disconnect(); v.io.disconnect(); views.delete(v); };
   views.add(v); fit();
-  v.ready = false;
-  R.compileAsync(scene, camera).catch(() => {}).then(() => { v.ready = true; canvas.classList.add("ready"); wake(); });
+  v.ready = false; quiet = performance.now() + 1800;
+  R.compileAsync(scene, camera).catch(() => {}).then(() => { v.ready = true; quiet = performance.now() + 900; canvas.classList.add("ready"); wake(); });
   return v;
 }
 
 // ---------- banner: a dark room the visitor lights ----------
 function hero(canvas, { items, style, onOpen, onLit, tag }) {
-  const room = style === "plain" ? { wall: "#6B5140", table: "#40302A", bg: "#17110E" } : { wall: "#A5182B", table: "#6E0F1D", bg: "#1E0409" };
+  const room = style === "plain" ? { wall: "#6B5140", table: "#40302A", bg: "#17110E" } : { wall: "#5C2026", table: "#3A1618", bg: "#130809" };
   const scene = newScene(room.bg, 0.12);
   scene.fog = new THREE.Fog(room.bg, 15, 34);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 60);
   camera.position.set(0, 3.1, 15); camera.lookAt(0, 0.9, 0);
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(70, 34), new THREE.MeshStandardMaterial({ color: room.wall, roughness: 0.95 }));
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(70, 34), new THREE.MeshLambertMaterial({ color: room.wall }));
   wall.position.set(0, 8, -4.6);
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(70, 26).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: room.table, roughness: 0.42, metalness: 0.1 }));
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(70, 26).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: room.table }));
   const moon = new THREE.DirectionalLight("#FFC9B8", 0.32); moon.position.set(-5, 8, 7);
   // the light of all the candles together, on the wall behind them
-  const glowWall = new THREE.PointLight("#FFB49A", 0, 40, 1.6); glowWall.position.set(0, 3.4, 0.5);
+  const glowWall = new THREE.PointLight("#FFA878", 0, 40, 2); glowWall.position.set(0, 3.4, 0.5);
   scene.add(wall, table, moon, glowWall);
   const match = makeMatch(); scene.add(match.group);
 
   const list = items.map((p) => {
-    const c = makeCandle(p.art, p.color, { halo: 4.4 });
-    c.product = p; c.power = c.spec.floats ? 5 : 9; c.shade = shadow(2.9, 0.55); c.group.add(c.shade);
+    const c = makeCandle(p.art, p.color, { halo: 4.4, light: false });
+    c.product = p; c.pool = pool(); scene.add(c.pool); c.shade = shadow(2.9, 0.55); c.group.add(c.shade);
     c.group.rotation.y = Math.sin(list0++ * 2.3) * 0.35;
     if (c.spec.floats) { const d = dish(); c.group.add(d.group); c.dish = d; }
     scene.add(c.group); return c;
@@ -132,6 +176,7 @@ function hero(canvas, { items, style, onOpen, onLit, tag }) {
         c.group.position.set((k - (count - 1) / 2) * Math.min(gap, s * 3) * (z < 0 ? 1.06 : 1), 0, z);
         c.group.scale.setScalar(s * c.spec.size * (c.spec.floats ? 0.84 : 1));
         c.px = (s * 2.2 / (halfW * 2)) * v.w;
+        c.pool.position.set(c.group.position.x, 0.012, z + 1.7 * s); c.pool.scale.set(2.7 * s, 1, 4.4 * s);
       }
     });
     // slide the picture so the candles stand near the bottom edge, whatever the screen shape
@@ -146,7 +191,7 @@ function hero(canvas, { items, style, onOpen, onLit, tag }) {
     if (!still && !auto && t - born > 0.7 && !list.some((c) => c.target) && idle > -1) { const mid = list[Math.floor(list.length / 2)]; mid.light(true); auto = true; idle = 0; }
     if (auto && idle > (ptr.in ? 5 : 2.6)) { const next = list.find((c) => !c.target); if (next) { next.light(true); idle -= 0.7; } else auto = false; }
     // the match follows the pointer on a plane just in front of the candles
-    match.target = ptr.in && !touch ? 1 : 0;
+    match.target = ptr.in && !touch && !still ? 1 : 0; if (still) match.lit = 0;
     if (ptr.in) {
       ray.setFromCamera({ x: (ptr.x / V.w) * 2 - 1, y: 1 - (ptr.y / V.h) * 2 }, camera);
       const k = (1.9 - ray.ray.origin.z) / ray.ray.direction.z;
@@ -159,7 +204,7 @@ function hero(canvas, { items, style, onOpen, onLit, tag }) {
     match.tick(t, dt);
     let lit = 0;
     for (const c of list) {
-      c.tick(t, dt); lit += c.lit;
+      c.tick(t, dt); lit += c.lit; c.pool.material.opacity = c.u.uLit.value * 0.24;
       if (c.dish) { c.dish.tick(t); }
       if (ptr.in && !touch && ptr.y > V.h * 0.25 && !c.target && c.out > 1.2) { const [x, y] = wickPx(c); if (Math.hypot(x - ptr.x, y - ptr.y) < 36) { c.light(true); idle = 0; } }
       // a match passing by makes the flame bend away
@@ -167,7 +212,7 @@ function hero(canvas, { items, style, onOpen, onLit, tag }) {
       c.u.uLean.value += (near * Math.sign(dx) * 0.22 - lean * near * 0.4 - c.u.uLean.value) * 0.1;
     }
     level += (lit / list.length - level) * 0.12; if (still) level = lit / list.length;
-    scene.environmentIntensity = 0.12 + 0.34 * level; glowWall.intensity = 72 * level;
+    scene.environmentIntensity = 0.12 + 0.34 * level; glowWall.intensity = 58 * level;
     onLit(level);
     const all = api.allLit; if (all !== wasAll) { wasAll = all; api.onAll && api.onAll(all); }
     if (ptr.in && !touch) { const c = under(ptr.x, ptr.y); showTag(c); } else showTag(null);
@@ -181,24 +226,35 @@ function hero(canvas, { items, style, onOpen, onLit, tag }) {
   }
   const at = (e) => { const r = canvas.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; };
   const zone = canvas.parentElement;
-  zone.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; at(e); ptr.in = !e.target.closest("a,button"); });
-  zone.addEventListener("pointerleave", () => { ptr.in = false; });
+  zone.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; at(e); ptr.moved = performance.now(); ptr.in = !e.target.closest("a,button"); if (still) showTag(ptr.in ? under(ptr.x, ptr.y) : null); });
+  zone.addEventListener("pointerleave", () => { ptr.in = false; if (still) showTag(null); });
   canvas.addEventListener("click", (e) => {
     at(e); const c = under(ptr.x, ptr.y); if (!c) return;
     if (!c.target && c.out > 1.2) { c.light(true); idle = 0; if (still) { c.set(1); wake(); } return; }
     onOpen(c.product.id);
   });
-  addView(canvas, { scene, camera, update, resize: layout });
+  addView(canvas, { scene, camera, update, resize: layout, busy: (now) => now - ptr.moved < 350 });
   return api;
 }
 let list0 = 0;
+/** The warm patch a flame throws on the table. */
+function pool() {
+  const tex = once("pool", () => {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const x = c.getContext("2d"), g = x.createRadialGradient(64, 64, 2, 64, 64, 64);
+    g.addColorStop(0, "#FFC48A"); g.addColorStop(0.3, "#C77A48"); g.addColorStop(0.65, "#46200F"); g.addColorStop(1, "#000");
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  });
+  return new THREE.Mesh(once("pool-geo", () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+}
 
 /** A clear bowl of water for the floating candles. */
 function dish() {
   const group = new THREE.Group();
   const bowl = new THREE.Mesh(once("dish", () => lathe([[0, -0.02], [0.7, -0.02], [1.15, 0.12], [1.38, 0.42], [1.42, 0.6], [1.45, 0.62], [1.41, 0.63], [1.34, 0.44], [1.1, 0.18], [0.6, 0.06]])), glass({ opacity: 0.34 }));
   bowl.renderOrder = 6; bowl.position.y = -0.46;
-  const water = new THREE.Mesh(once("dish-water", () => lathe([[0, 0], [1.33, 0], [1.24, -0.2], [0.8, -0.4], [0, -0.42]])), new THREE.MeshPhysicalMaterial({ color: "#5FB6C9", transparent: true, opacity: 0.62, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02 }));
+  const water = new THREE.Mesh(once("dish-water", () => lathe([[0, 0], [1.33, 0], [1.24, -0.2], [0.8, -0.4], [0, -0.42]])), new THREE.MeshStandardMaterial({ color: "#5FB6C9", transparent: true, opacity: 0.62, roughness: 0.05 }));
   water.position.y = 0.06; water.renderOrder = 2;
   group.add(water, bowl);
   return { group, tick(t) { water.rotation.z = Math.sin(t * 1.3) * 0.012; water.rotation.x = Math.cos(t * 1.1) * 0.012; } };
@@ -215,16 +271,16 @@ function placed(p, opts) {
 // ---------- the new candle, on its own ----------
 function spotlight(canvas, p, ground) {
   const water = p.art === "daisy";
-  const scene = newScene(water ? "#07242C" : ground, water ? 0.55 : 0.75);
+  const scene = newScene(water ? "#0A1416" : ground, water ? 0.36 : 0.45);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#40202a", water ? 0.7 : 1.1));
-  const key = new THREE.DirectionalLight("#FFE9D8", water ? 1.1 : 1.8); key.position.set(-3, 6, 4); scene.add(key);
+  scene.add(new THREE.HemisphereLight("#ffffff", "#40202a", water ? 0.3 : 0.6));
+  const key = new THREE.DirectionalLight("#FFDCC0", water ? 0.75 : 1.3); key.position.set(-3, 6, 4); scene.add(key);
   const all = []; let pond;
   if (water) {
-    scene.fog = new THREE.Fog("#07242C", 9, 20);
-    pond = makeWater(34, 26, "#0B4654", touch ? 110 : 170); scene.add(pond.mesh);
+    scene.fog = new THREE.Fog("#0A1416", 9, 20);
+    pond = makeWater(34, 26, "#13282C", touch ? 80 : 110); scene.add(pond.mesh);
     for (const [x, z, s, r] of [[0, 0, 1.25, 0], [-2.5, -2.5, 0.66, 1], [2.75, -1.7, 0.8, 2], [0.7, -4.4, 0.6, 3], [2.3, 1.75, 0.55, 4]]) {
-      const c = makeCandle(p.art, p.color, { light: all.length < 3, halo: 3.8 });
+      const c = makeCandle(p.art, p.color, { light: all.length < 2, halo: 3.8 });
       c.power = 4; c.at = [x, z, r]; c.group.scale.setScalar(s); c.group.rotation.y = r; scene.add(c.group); all.push(c);
     }
   } else {
@@ -252,13 +308,13 @@ function spotlight(canvas, p, ground) {
 function thali(canvas, ground, { onFront, onOpen }) {
   const scene = newScene(ground, 0.85);
   const camera = new THREE.PerspectiveCamera(27, 1, 0.1, 60);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#B5545F", 1.0));
-  const key = new THREE.DirectionalLight("#FFF1E2", 1.9); key.position.set(-4, 7, 5); scene.add(key);
+  scene.add(new THREE.HemisphereLight("#ffffff", "#A89A90", 0.7));
+  const key = new THREE.DirectionalLight("#FFF1E2", 1.6); key.position.set(-4, 7, 5); scene.add(key);
   const plate = new THREE.Group(); scene.add(plate);
-  const steel = metal("#D9DCDF", { roughness: 0.2, metalness: 1 });
+  const steel = metal("#6B625E", { roughness: 0.34, metalness: 1 });
   plate.add(new THREE.Mesh(scallop(lathe([[0, 0], [3.2, 0], [3.28, 0.03], [3.46, 0.3], [3.62, 0.36], [3.64, 0.32], [3.5, 0.24], [3.34, -0.06], [0, -0.08]], 300), 60, (y, r) => (r > 3.4 ? 0.008 : 0)), steel));
   for (const r of [0.75, 0.95, 3.0]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.018, 8, 160).rotateX(Math.PI / 2), steel); ring.position.y = 0.01; plate.add(ring); }
-  const sh = shadow(9.6, 0.4, "90,14,30"); sh.position.set(0, -0.09, -0.3); sh.scale.set(9.6, 1, 8); scene.add(sh);
+  const sh = shadow(9.6, 0.4, "58,40,34"); sh.position.set(0, -0.09, -0.3); sh.scale.set(9.6, 1, 8); scene.add(sh);
   const lamp = new THREE.PointLight("#FF9A4A", 0, 9, 2); scene.add(lamp);
   let items = [], ring = 2.25, rot = 0, goal = 0, vel = 0, drag = null, front = -1;
   const step = () => (Math.PI * 2) / Math.max(1, items.length);
@@ -279,7 +335,7 @@ function thali(canvas, ground, { onFront, onOpen }) {
   }
   const turn = (d) => { goal = Math.round(goal / step()) * step() - d * step(); if (still) rot = goal; wake(); };
   const v = addView(canvas, {
-    scene, camera,
+    scene, camera, busy: () => !!drag || Math.abs(vel) > 0.25 || Math.abs(goal - rot) > 0.004,
     resize(v) { const tall = v.w / v.h < 1.25; camera.position.set(0, tall ? 5.4 : 4.7, tall ? 12.7 / Math.min(1, v.w / v.h * 0.92) : 11.2); camera.lookAt(0, 0.62, 0); },
     update(t, dt) {
       if (!items.length) return;
@@ -294,7 +350,7 @@ function thali(canvas, ground, { onFront, onOpen }) {
         c.u.uLean.value += (clamp((drag ? drag.v : vel) * 0.12, -0.5, 0.5) - c.u.uLean.value) * 0.12;
         c.dish && c.dish.tick(t); c.tick(t, dt);
       });
-      const c = items[front]; lamp.position.copy(c.u.uFlame.value); lamp.position.y += 0.25; lamp.intensity = 4.5 * c.lit;
+      const c = items[front]; lamp.position.copy(c.u.uFlame.value); lamp.position.y += 0.25; lamp.intensity = 2.2 * c.lit;
     },
   });
   canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, last: e.clientX, time: performance.now(), v: 0, moved: 0 }; vel = 0; canvas.setPointerCapture(e.pointerId); canvas.classList.add("held"); });
@@ -332,7 +388,7 @@ function story(canvas, bg, getProgress) {
   const all = new THREE.Group(); scene.add(all);
   const sh = shadow(4.4, 0.75, "20,0,4"); all.add(sh);
   const u = { uFlame: { value: new V3(0, 99, 0) }, uLit: { value: 0 }, uReach: { value: 1 } };
-  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.36, 36, 24), wax(u, "#ffffff"), 27);
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.36, 28, 18), wax(u, "#ffffff"), 27);
   balls.frustumCulled = false;
   const candle = new THREE.Group(); candle.add(balls); all.add(candle);
   const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.34, 8), new THREE.MeshStandardMaterial({ color: "#EFE4D2", roughness: 1 })); candle.add(wick);
@@ -342,8 +398,8 @@ function story(canvas, bg, getProgress) {
     const i = spots.length, a = i * 2.39996, r = 2.0 + ((i * 7) % 5) * 0.34;
     spots.push({ to: new V3(x * 0.55, 0.36 + y * 0.55, z * 0.55), from: new V3(Math.cos(a) * r, 0.2 + ((i * 11) % 27) / 27 * 4.2, Math.sin(a) * r * 0.7), y, d: (y * 9 + ((x + 1) * 3 + z + 1)) / 27, s: 0.35 + ((i * 5) % 7) / 10 });
   }
-  // gift box: petal-pink sides, red lid and ribbon
-  const pink = new THREE.MeshStandardMaterial({ color: "#F4B9C2", roughness: 0.75, side: THREE.DoubleSide }), red = new THREE.MeshStandardMaterial({ color: "#C8142F", roughness: 0.6 }), rib = new THREE.MeshPhysicalMaterial({ color: "#FFF6F0", roughness: 0.35, sheen: 1, side: THREE.DoubleSide });
+  // gift box: porcelain sides, wine lid and ribbon
+  const pink = new THREE.MeshStandardMaterial({ color: "#E6DAD0", roughness: 0.75, side: THREE.DoubleSide }), red = new THREE.MeshStandardMaterial({ color: "#4F151D", roughness: 0.6 }), rib = new THREE.MeshStandardMaterial({ color: "#96323E", roughness: 0.4, side: THREE.DoubleSide });
   const B = 2.1, H = 2.05, box = new THREE.Group(), lid = new THREE.Group(); all.add(box, lid);
   const slab = (g, w, h, d, x, y, z, m) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); g.add(k); };
   slab(box, B, 0.05, B, 0, 0.03, 0, pink);
@@ -355,11 +411,12 @@ function story(canvas, bg, getProgress) {
   const knot = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), rib); knot.position.y = 0.3; lid.add(knot);
 
   let p = 0;
-  addView(canvas, {
-    scene, camera,
+  addEventListener("scroll", () => { if (still && !calmStart && view.on) { view.stamp = -1; wake(false); } }, { passive: true });
+  const view = addView(canvas, {
+    scene, camera, busy: () => Math.abs(getProgress() - p) > 0.002,
     resize(v) { const tall = v.w / v.h < 0.95; camera.position.set(0, 3.7, tall ? 14 : 11.8); camera.lookAt(0, 1.75, 0); },
     update(t, dt) {
-      p = still ? 0.62 : mix(p, getProgress(), 1 - Math.exp(-9 * dt));
+      p = calmStart ? 0.62 : still ? getProgress() : mix(p, getProgress(), 1 - Math.exp(-9 * dt));
       const sway = Math.sin(t * 0.5) * 0.06;
       all.rotation.y = 0.55 + p * 2.2 + sway;
       spots.forEach((s, i) => {
@@ -385,11 +442,16 @@ function story(canvas, bg, getProgress) {
 // ---------- product pictures, and the live candle inside a card ----------
 const pics = new Map();
 let studio;
+/** Soft light from one side, a warm patch on the wall behind, and the table it stands on. */
+function corner(scene) {
+  scene.add(new THREE.HemisphereLight("#FFE7D6", "#3A1A18", 0.55));
+  const key = new THREE.DirectionalLight("#FFE6CF", 1.25); key.position.set(-4, 5, 4); scene.add(key);
+  const wall = pool(); wall.material.opacity = 0.2; wall.rotation.x = Math.PI / 2; wall.position.set(0, 1.7, -2.4); wall.scale.set(9, 1, 7.5); scene.add(wall);
+  const table = pool(); table.material.opacity = 0.26; table.position.set(0, 0.004, 0.5); table.scale.set(5.6, 1, 4.6); scene.add(table);
+}
 function getStudio() {
   if (studio) return studio;
-  const scene = newScene("#ffffff", 0.8);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#8A5A5A", 0.9));
-  const key = new THREE.DirectionalLight("#FFF1E2", 1.9); key.position.set(-3.5, 6, 5); scene.add(key);
+  const scene = newScene("#ffffff", 0.5); corner(scene);
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 40);
   const sets = new Map();
   studio = {
@@ -416,7 +478,7 @@ function paint(cv) {
   const ctx = cv.getContext("2d");
   if (!pics.has(id)) {
     const c = st.pick(art, color, ground); st.frame(c, 0.45, cv.width / cv.height);
-    const was = c.lit, wt = c.target; c.set(lit || still ? 1 : 0); c.root.updateMatrixWorld(true); c.tick(1.7, 0);
+    const was = c.lit, wt = c.target; c.set(lit || calmStart ? 1 : 0); c.root.updateMatrixWorld(true); c.tick(1.7, 0);
     const keep = document.createElement("canvas"); keep.width = cv.width; keep.height = cv.height;
     draw({ canvas: keep, ctx: keep.getContext("2d"), scene: st.scene, camera: st.camera });
     pics.set(id, keep); c.set(was); c.target = wt;
@@ -431,21 +493,22 @@ const live = new Map(); // canvas -> its own lit amount
 function mount(root) {
   root.querySelectorAll("canvas[data-art]").forEach((cv) => {
     if (cv.done) return; cv.done = true;
-    if (cv.dataset.size === "s") cv.width = cv.height = 220; else { cv.width = 520; cv.height = 650; }
+    if (cv.dataset.size === "s") cv.width = cv.height = 220; else { cv.width = 480; cv.height = 576; }
     near.observe(cv);
     if (!cv.dataset.live || still) return;
     const card = cv.closest(".pc");
     const go = (on) => {
+      if (still) return;
       let v = live.get(cv);
       if (!v) {
         if (!on) return;
-        const { art, color, ground } = cv.dataset, st = getStudio(); let lit = 0, out = 9, yaw = 0.45;
+        const { art, color, ground } = cv.dataset, st = getStudio(); const kept = !!cv.dataset.lit; let lit = kept ? 1 : 0, out = 9, yaw = 0.45;
         v = { canvas: cv, ctx: cv.getContext("2d"), scene: st.scene, camera: st.camera, on: true, want: true, update(t, dt) {
           const c = st.pick(art, color, ground);
-          if (!v.want && v.had) { out = 0; v.had = false; } if (v.want) v.had = true;
-          c.lit = lit; c.target = v.want ? 1 : 0; c.out = out; yaw += ((v.want ? 0.95 : 0.45) - yaw) * (1 - Math.exp(-2.5 * dt)); st.frame(c, yaw, cv.width / cv.height);
+          if (!v.want && v.had && !kept) { out = 0; v.had = false; } if (v.want) v.had = true;
+          c.lit = lit; c.target = v.want || kept ? 1 : 0; c.out = out; yaw += ((v.want ? 0.95 : 0.45) - yaw) * (1 - Math.exp(-2.5 * dt)); st.frame(c, yaw, cv.width / cv.height);
           c.dish && c.dish.tick(t); c.root.updateMatrixWorld(true); c.tick(t, dt); lit = c.lit; out = c.out; c.lit = 0; c.target = 0; c.out = 9;
-          if (!v.want && lit < 0.004 && out > 3.2 && Math.abs(yaw - 0.45) < 0.004 || !cv.isConnected) { live.delete(cv); views.delete(v); if (cv.isConnected) queueMicrotask(() => paint(cv)); return false; }
+          if (!v.want && (kept || (lit < 0.004 && out > 3.2)) && Math.abs(yaw - 0.45) < 0.004 || !cv.isConnected) { live.delete(cv); views.delete(v); if (cv.isConnected) queueMicrotask(() => paint(cv)); return false; }
         } };
         live.set(cv, v); views.add(v);
       }
@@ -458,12 +521,10 @@ function mount(root) {
 
 /** The big candle in quick view: drag to turn it, light it, blow it out. */
 function closeUp(canvas) {
-  const scene = newScene("#ffffff", 0.8);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#8A5A5A", 0.9));
-  const key = new THREE.DirectionalLight("#FFF1E2", 1.9); key.position.set(-3.5, 6, 5); scene.add(key);
+  const scene = newScene("#ffffff", 0.5); corner(scene);
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 40);
   let c = null, yaw = 0.45, vel = 0, hold = null;
-  const v = addView(canvas, { scene, camera, resize: aim, update(t, dt) { if (!c) return; if (hold === null) { yaw += (vel + 0.18) * dt; vel *= Math.exp(-2.5 * dt); } if (still && hold === null) yaw = yaw; c.group.rotation.y = yaw; c.dish && c.dish.tick(t); c.tick(t, still ? 9 : dt); } });
+  const v = addView(canvas, { scene, camera, resize: aim, busy: () => hold !== null || Math.abs(vel) > 0.05, update(t, dt) { if (!c) return; if (hold === null) { yaw += (vel + 0.18) * dt; vel *= Math.exp(-2.5 * dt); } if (still && hold === null) yaw = yaw; c.group.rotation.y = yaw; c.dish && c.dish.tick(t); c.tick(t, still ? 9 : dt); } });
   function aim(vw) { if (!c) return; const h = c.spec.height + (c.spec.floats ? 0.3 : 0), d = (7.2 + h * 1.2) / Math.min(1, vw.w / vw.h), mid = h * 0.5 + 0.28; camera.position.set(0, mid + d * 0.34, d * 0.94); camera.lookAt(0, mid, 0); }
   canvas.addEventListener("pointerdown", (e) => { hold = e.clientX; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener("pointermove", (e) => { if (hold === null) return; const dx = e.clientX - hold; hold = e.clientX; yaw += dx * 0.012; vel = dx * 0.5; if (still) wake(); });

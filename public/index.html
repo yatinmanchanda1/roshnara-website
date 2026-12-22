@@ -7,8 +7,8 @@
 <meta name="description" content="Roshnara Hand Crafted Candles from Faridabad: floral tea lights, Laxmi Ganesh glass jars, metal diya urlis, bubble candles and festive gift candles. Order on WhatsApp.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Hind:wght@400;500;600&family=Rozha+One&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#1E0409">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#130809">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/shop.css">
 <link rel="modulepreload" href="/stage.js"><link rel="modulepreload" href="/candles.js"><link rel="modulepreload" href="/vendor/three.min.js">
@@ -57,7 +57,6 @@
       <p id="heroHint"></p>
       <button class="textbtn" type="button" id="lightAll">Light them all</button>
     </div>
-    <svg class="drip" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1200V26C1184 26 1180 40 1178 58C1176 76 1158 76 1156 58C1153 34 1140 24 1112 24C1086 24 1084 46 1082 78C1080 104 1054 104 1052 78C1049 42 1036 22 1000 22C960 22 966 38 963 50C960 62 944 62 941 50C937 32 926 22 880 22C838 22 842 52 839 88C836 118 806 118 803 88C800 48 790 22 742 22C704 22 708 34 705 44C702 56 684 56 681 44C677 28 660 22 616 22C580 22 584 44 581 68C578 90 556 90 553 68C549 38 536 22 494 22C452 22 456 58 453 94C450 120 422 120 419 94C415 50 404 22 356 22C318 22 322 34 319 46C316 58 300 58 297 46C293 30 280 22 236 22C196 22 200 50 197 80C194 106 168 106 165 80C161 42 150 24 112 24C78 24 80 36 77 48C74 60 58 60 55 48C52 32 30 26 0 26Z"/></svg>
   </section>
 
   <section class="fresh" id="new" aria-labelledby="newH" hidden></section>
@@ -88,7 +87,6 @@
       <div id="storyText"></div>
       <a class="btn light" id="storyBtn" href="#order">How to order</a>
     </div>
-    <svg class="drip" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1200V26C1184 26 1180 40 1178 58C1176 76 1158 76 1156 58C1153 34 1140 24 1112 24C1086 24 1084 46 1082 78C1080 104 1054 104 1052 78C1049 42 1036 22 1000 22C960 22 966 38 963 50C960 62 944 62 941 50C937 32 926 22 880 22C838 22 842 52 839 88C836 118 806 118 803 88C800 48 790 22 742 22C704 22 708 34 705 44C702 56 684 56 681 44C677 28 660 22 616 22C580 22 584 44 581 68C578 90 556 90 553 68C549 38 536 22 494 22C452 22 456 58 453 94C450 120 422 120 419 94C415 50 404 22 356 22C318 22 322 34 319 46C316 58 300 58 297 46C293 30 280 22 236 22C196 22 200 50 197 80C194 106 168 106 165 80C161 42 150 24 112 24C78 24 80 36 77 48C74 60 58 60 55 48C52 32 30 26 0 26Z"/></svg>
   </section>
 
   <section class="shop" id="shop" aria-labelledby="shopH">
@@ -96,7 +94,7 @@
       <h2 id="shopH">All our candles</h2>
       <p class="intro" id="tagline"></p>
     </div>
-    <div class="ctiles" id="shopTabs" role="group" aria-label="Filter by category"></div>
+    <div class="tabs" id="shopTabs" role="group" aria-label="Filter by category"></div>
     <p class="count" id="shopCount" aria-live="polite"></p>
     <div class="pgrid" id="shopGrid"></div>
   </section>
@@ -157,8 +155,11 @@
   <div class="bag-items" id="bagItems"></div>
   <div class="bag-foot" id="bagFoot">
     <label for="code">Offer code (optional)</label>
-    <input id="code" type="text" autocomplete="off" placeholder="e.g. WELCOME10">
+    <input id="code" type="text" autocomplete="off" maxlength="30" placeholder="Type your code" aria-describedby="codeMsg">
+    <p class="code-msg" id="codeMsg" role="status" hidden></p>
     <p class="sub"><span>Subtotal</span><b id="subtotal">₹0</b></p>
+    <p class="sub off" id="offRow" hidden><span id="offName"></span><b id="offAmount"></b></p>
+    <p class="sub total" id="totalRow" hidden><span>Total</span><b id="total"></b></p>
     <p class="note" id="bagNote">We confirm the final total and delivery charge on WhatsApp.</p>
     <a class="btn wa" id="orderWa" href="#" target="_blank" rel="noopener">Order on WhatsApp</a>
   </div>

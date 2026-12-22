@@ -28,6 +28,9 @@
     "code": "WELCOME10",
     "button": "Yes, I want my discount"
   },
+  "coupons": [
+    { "id": "welcome", "code": "WELCOME10", "kind": "percent", "value": 10, "min": 0, "ends": "", "active": false }
+  ],
   "products": [
     { "id": "floral-tea-lights", "name": "Floral Tea Lights", "category": "Tea lights", "pack": "Pack of 10", "description": "Golden tea lights, each topped with a hand-made white daisy. Ten in a clear tray.", "price": 250, "salePrice": 0, "badge": "BEST SELLER", "soldOut": false, "bestseller": true, "hidden": false, "image": "", "art": "floral", "color": "#F6D46A" },
     { "id": "laxmi-ganesh-jars", "name": "Laxmi Ganesh Candle Glass Jars", "category": "Jar candles", "pack": "Gift box", "description": "Gold glass jars with Laxmi Ganesh detail, boxed and ready for pooja or gifting.", "price": 300, "salePrice": 0, "badge": "BEST SELLER", "soldOut": false, "bestseller": true, "hidden": false, "image": "", "art": "jar", "color": "#FFF6E4" },

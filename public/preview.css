@@ -1,0 +1,4 @@
+/* Only loaded inside the admin's preview. */
+.pv-hit{outline:3px solid #FF4D5E!important;outline-offset:4px}
+.ann.pv-hit,.top.pv-hit,.hero.pv-hit,.best.pv-hit,.fresh.pv-hit,.bag-foot.pv-hit,.qv-txt.pv-hit,.foot-in.pv-hit,.pop.pv-hit{outline-offset:-3px}
+dialog[open]{position:fixed;inset:0;margin:auto;height:fit-content;z-index:80;box-shadow:0 0 0 200vmax rgba(16,6,8,.72)}

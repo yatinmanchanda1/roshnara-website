@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/admin.css">
 <script src="/art.js" defer></script>
 <script src="/admin.js" defer></script>
+<script src="/admin-preview.js" defer></script>
 </head>
 <body>
 
@@ -42,6 +43,7 @@
     </div>
   </header>
 
+  <div class="work">
   <main class="amain">
     <section id="tab-products" class="tab">
       <div class="thead">
@@ -139,8 +141,22 @@
     </section>
   </main>
 
+  <aside class="pv" id="pv" aria-label="Preview of the website">
+    <div class="pv-head">
+      <b>Preview</b>
+      <div class="pv-size" role="group" aria-label="Screen size"><button type="button" data-size="phone" aria-pressed="true">Phone</button><button type="button" data-size="computer" aria-pressed="false">Computer</button></div>
+      <button class="btn line sm" type="button" id="pvClose">Close</button>
+    </div>
+    <p class="pv-what" id="pvWhat"></p>
+    <div class="pv-places" id="pvPlaces" role="group" aria-label="Where it shows on the website"></div>
+    <p class="pv-note" id="pvNote" role="status"></p>
+    <div class="pv-box" id="pvBox"><iframe id="pvFrame" title="Preview of the website" tabindex="-1"></iframe></div>
+  </aside>
+  </div>
+
   <div class="savebar" id="savebar">
     <span id="saveState">All changes saved</span>
+    <button class="btn line sm" type="button" id="pvOpen">Preview</button>
     <button class="btn line sm" type="button" id="undo" disabled>Undo changes</button>
     <button class="btn" type="button" id="save" disabled>Save changes</button>
   </div>

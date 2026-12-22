@@ -111,3 +111,30 @@ body.sorting,body.sorting *{cursor:grabbing!important;user-select:none}
 .toast.bad{background:var(--red)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:700px){.ahead{gap:4px 10px;padding-bottom:0}.ahead .logo{flex:1;font-size:19px;letter-spacing:.12em}.atabs{order:3;flex:1 0 100%;flex-wrap:nowrap}.atabs button{padding:0 10px}.aright .btn{padding:0 10px}}
+
+/* preview of the website */
+.pv{background:var(--card);display:none;flex-direction:column;gap:8px}
+.pv-head{display:flex;align-items:center;gap:10px}
+.pv-head b{font:600 25px/1.15 "Cormorant Garamond",Georgia,serif;margin-right:auto}
+.pv-size{display:flex;border:1px solid var(--line);border-radius:3px}
+.pv-size button,.pv-places button{background:none;border:0;border-radius:2px;color:var(--soft);font:500 13px/1 Hind;min-height:36px;padding:0 12px;cursor:pointer}
+.pv-size button[aria-pressed=true],.pv-places button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pv-places{display:flex;flex-wrap:wrap;gap:6px}
+.pv-places button{border:1px solid var(--line);color:var(--ink);padding:0 10px}
+.pv-places button.no:not([aria-pressed=true]){color:var(--soft);border-style:dashed}
+.pv p{margin:0;font-size:13px}.pv-what{font-weight:600;overflow-wrap:anywhere}.pv-note{color:var(--red)}
+.pv-box{position:relative;flex:1;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:3px;background:var(--bg)}
+.pv-box iframe{position:absolute;top:0;border:0;transform-origin:0 0;background:#fff}
+@media(min-width:1180px){
+  .work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start;max-width:1560px;margin:0 auto;padding-right:max(1.5vw,14px)}
+  .work:has(.pv.computer){grid-template-columns:minmax(0,1fr) minmax(400px,46%)}
+  .work .amain{width:100%}
+  .pv{display:flex;position:sticky;top:82px;height:calc(100vh - 82px - 84px);margin-top:20px;background:none}
+  #pvOpen,#pvClose{display:none}
+  .work .cgrid,.work .salebar{grid-template-columns:repeat(2,minmax(0,1fr))}.work .ccode{grid-column:1/-1}
+  .work:has(.pv.computer) .pbody{grid-template-columns:minmax(0,1fr)}
+  .work:has(.pv.computer) .prod summary{grid-template-columns:30px 56px minmax(0,1fr)}
+  .work:has(.pv.computer) .prod .chips{grid-column:3;justify-content:flex-start}
+}
+@media(max-width:1179px){.pv.open{display:flex;position:fixed;inset:0;z-index:30;padding:12px 14px}body.pv-over{overflow:hidden}}
+@media(max-width:480px){.savebar{gap:8px;flex-wrap:wrap}.savebar span{flex:1 0 100%}.savebar .btn{flex:1 1 auto;padding:0 10px}.amain{padding-bottom:160px}.toast{bottom:112px}}

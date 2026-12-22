@@ -333,6 +333,8 @@ function thali(canvas, ground, { onFront, onOpen }) {
     });
     rot = still ? 0 : -1.2; goal = 0; front = -1; wake();
   }
+  /** Puts one candle at the front at once. */
+  const to = (i) => { rot = goal = -i * step(); vel = 0; wake(); };
   const turn = (d) => { goal = Math.round(goal / step()) * step() - d * step(); if (still) rot = goal; wake(); };
   const v = addView(canvas, {
     scene, camera, busy: () => !!drag || Math.abs(vel) > 0.25 || Math.abs(goal - rot) > 0.004,
@@ -375,7 +377,7 @@ function thali(canvas, ground, { onFront, onOpen }) {
     vel = performance.now() - d.time > 90 ? 0 : clamp(d.v, -7, 7); goal = Math.round(rot / step()) * step(); if (still) { rot = goal; vel = 0; wake(); }
   };
   canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
-  return { set, turn };
+  return { set, turn, to };
 }
 
 // ---------- the story: shaped, coloured, packed ----------

@@ -32,6 +32,10 @@ Nothing to install except Node.js (version 18 or newer).
 - **Website text:** the big banner (your candles in a dark room, or a banner photo), WhatsApp number, Instagram,
   categories, the story, and the questions and answers.
 
+**Preview:** beside all three sections is the real shop page with your unsaved changes in it. Click into a field and it goes to
+the place on the website where that shows, with a red outline. The buttons above it list every place a candle or offer can appear
+(and say why it is not in one), and Phone / Computer changes the size. On a phone or small window, press **Preview** at the bottom.
+
 Nothing changes on the website until you press **Save changes**. **Undo changes** goes back to the last save.
 
 ## Offers
@@ -53,6 +57,8 @@ An uploaded photo is always shown instead of the model on cards, in quick view a
   the shaped / coloured / packed story, and the candle inside each card.
 - `public/candles.js`: one model per "Candle shape" in the admin, plus flame, wax glow and smoke.
 - `public/vendor/three.min.js`: the three.js 0.188 library (MIT), cut down to the parts used here.
+- `public/preview.js`, `public/preview.css`: only used when the admin shows the shop as a preview (`/?preview=1`).
+  `public/admin-preview.js` is the admin's side of it.
 - `public/art.js`: flat drawings, used in the admin and in browsers without 3D, and the wall colour
   behind each candle.
 

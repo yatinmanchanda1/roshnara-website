@@ -68,6 +68,10 @@
     renderAll();
   }
 
+  // The preview (admin-preview.js) reads the unsaved shop from here.
+  const changed = () => document.dispatchEvent(new Event("rk-draft"));
+  window.RAdmin = { get draft() { return draft; } };
+
   // ---------- dirty tracking ----------
   const strip = (s) => { const c = copy(s); delete c.updatedAt; return JSON.stringify(c); };
   const dirty = () => draft && saved && strip(draft) !== strip(saved);
@@ -76,6 +80,7 @@
     $("savebar").classList.toggle("dirty", d);
     $("saveState").textContent = d ? "You have unsaved changes" : "All changes saved";
     $("save").disabled = $("undo").disabled = !d;
+    changed();
   }
   addEventListener("beforeunload", (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
 

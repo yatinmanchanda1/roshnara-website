@@ -6,7 +6,10 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const rs = (n) => "₹" + Number(n).toLocaleString("en-IN");
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  // The admin shows this same page beside its forms (/?preview=1) and sends it the changes that are not saved yet: see preview.js.
+  const PREVIEW = parent !== window && new URLSearchParams(location.search).has("preview");
+  let preview = null;
+  const store = PREVIEW ? { get: (k, d) => d, set() {} } : { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
   let S = null; // the store from the server
   let products = [];
@@ -48,20 +51,20 @@
   }
 
   // ---------- announcement bar ----------
-  function announcements() {
+  function announcements(at = 0) {
     const list = S.announcements.filter((a) => a.active);
     const bar = $("ann");
+    clearInterval(announcements.t);
     if (!list.length) { bar.hidden = true; return; }
     bar.hidden = false;
-    let i = 0;
+    let i = Math.min(at, list.length - 1);
     const show = () => { $("annText").textContent = list[i].text; };
     const step = (d) => { i = (i + d + list.length) % list.length; show(); };
     show();
     $("annPrev").hidden = $("annNext").hidden = list.length < 2;
     $("annPrev").onclick = () => step(-1);
     $("annNext").onclick = () => step(1);
-    clearInterval(announcements.t);
-    if (list.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) announcements.t = setInterval(() => step(1), 5000);
+    if (!PREVIEW && list.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) announcements.t = setInterval(() => step(1), 5000);
   }
 
   // ---------- static texts ----------
@@ -125,7 +128,7 @@
       <div class="new-row">${addBtn(p, "btn light")}<button class="textbtn" type="button" data-view="${esc(p.id)}">See it closer</button></div></div>
       ${list.length > 1 ? `<div class="new-more pgrid">${list.slice(1, 5).map(card).join("")}</div>` : ""}`;
   }
-  let bestList = [], bestAt = 0, turntable = null;
+  let bestList = [], bestAt = 0, turntable = null, onThali = "", turnFirst = 0;
   function best() {
     const all = products.filter((p) => p.bestseller);
     const sec = $("best");
@@ -134,11 +137,13 @@
     const cs = ["All", ...S.settings.categories.filter((c) => all.some((p) => p.category === c))];
     if (!cs.includes(bestCat)) bestCat = "All";
     $("bestTabs").innerHTML = cs.map((c) => `<button type="button" data-bestcat="${esc(c)}" aria-pressed="${c === bestCat}">${esc(c)}</button>`).join("");
-    bestList = all.filter((p) => bestCat === "All" || p.category === bestCat).slice(0, 12); bestAt = 0;
+    bestList = all.filter((p) => bestCat === "All" || p.category === bestCat).slice(0, 12);
+    const models = JSON.stringify(bestList.map((p) => [p.id, p.art, p.color])), same = models === onThali; // a new price or name does not need new models
+    onThali = models; if (!same) bestAt = 0;
     $("railPrev").hidden = $("railNext").hidden = bestList.length < 2;
     $("bestGrid").hidden = !no3d; $("thali").hidden = $("bestFront").hidden = no3d;
     if (no3d) $("bestGrid").innerHTML = bestList.map(card).join("");
-    else { bestFront(0); if (turntable) turntable.set(bestList); }
+    else { bestFront(bestAt); if (turntable && !same) turntable.set(bestList); }
   }
   /** The words under the thali: whichever candle has turned to the front. */
   function bestFront(i) {
@@ -222,8 +227,11 @@
     if (!code) return;
     let r;
     try {
+      if (preview) r = preview.offer(code);
+      else {
       const a = await fetch("/api/offer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
       if (!a.ok) throw new Error(); r = await a.json();
+      }
     } catch { if (askedCode === code) { askedCode = ""; codeSay("We could not check this code. Please try again.", true); } return; }
     if (askedCode !== code) return; // typed on since
     if (r.ok) { offer = r; drawBag(); }
@@ -264,7 +272,7 @@
     clearTimeout(closeDrawers.t);
     for (const k of ["menu", "bag"]) { $(k).hidden = k !== id; $(k).classList.remove("closing"); }
     $("scrim").classList.remove("closing"); $("scrim").hidden = false;
-    $(id).querySelector("[data-close]").focus();
+    if (!PREVIEW) $(id).querySelector("[data-close]").focus(); // the preview must not take the cursor out of the admin's form
   }
   function closeDrawers() {
     const open = [$("scrim"), $("menu"), $("bag")].filter((e) => !e.hidden);
@@ -272,8 +280,9 @@
     open.forEach((e) => e.classList.add("closing"));
     clearTimeout(closeDrawers.t);
     closeDrawers.t = setTimeout(() => open.forEach((e) => { e.hidden = true; e.classList.remove("closing"); }), still ? 0 : 230);
-    if (lastFocus) lastFocus.focus({ preventScroll: true });
+    if (lastFocus && !PREVIEW) lastFocus.focus({ preventScroll: true });
   }
+  const showBox = (id) => { if (!PREVIEW) $(id).showModal(); else { $("qv").close(); $("pop").close(); $(id).setAttribute("open", ""); } };
   function quickView(id) {
     const p = products.find((x) => x.id === id);
     if (!p) return;
@@ -288,25 +297,27 @@
     $("qvPrice").innerHTML = priceHtml(p);
     $("qvDesc").textContent = p.description;
     const b = $("qvAdd"); b.dataset.add = p.id; b.disabled = p.soldOut; b.textContent = p.soldOut ? "Sold out" : "Add to bag";
-    $("qv").showModal();
+    showBox("qv");
     if (in3d) closeUp.show(p, RArt.ground(p.art));
   }
   function popup() {
     const o = S.popup;
-    if (!o.active || !o.title) return;
+    if (!PREVIEW && (!o.active || !o.title)) return;
     const key = "rk_pop_" + slug(o.title + o.code);
     if (store.get(key, false)) return;
+    $("popCode").hidden = true;
     $("popEyebrow").textContent = o.eyebrow;
     $("popTitle").textContent = o.title;
     $("popText").textContent = o.text;
     $("popYes").textContent = o.button || "Yes, I want it";
-    setTimeout(() => { if (!document.querySelector("dialog[open]")) $("pop").showModal(); }, 3500);
+    if (!PREVIEW) setTimeout(() => { if (!document.querySelector("dialog[open]")) $("pop").showModal(); }, 3500);
     $("popYes").onclick = async () => {
       store.set(key, true);
       if (o.code) {
         $("popCode").hidden = false; $("popCode").textContent = o.code;
         $("code").value = o.code; checkCode();
-        try { await navigator.clipboard.writeText(o.code); toast("Code copied. It is also added to your bag."); } catch { toast("Your code is added to your bag."); }
+        if (PREVIEW) toast("Your code is added to your bag.");
+        else try { await navigator.clipboard.writeText(o.code); toast("Code copied. It is also added to your bag."); } catch { toast("Your code is added to your bag."); }
         $("popYes").textContent = "Start shopping";
         $("popYes").onclick = () => $("pop").close();
       } else $("pop").close();
@@ -315,7 +326,7 @@
   }
 
   // ---------- events ----------
-  const goTo = (id) => { const el = $(id); if (el) el.scrollIntoView({ behavior: still ? "auto" : "smooth" }); };
+  const goTo = (id) => { const el = $(id); if (el) scrollTo({ top: scrollY + el.getBoundingClientRect().top, behavior: still ? "auto" : "smooth" }); };
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button,a");
     if (!t) return;
@@ -379,7 +390,7 @@
         const api = stage.hero($("hero3d"), {
           items, style: st.heroStyle, onOpen: quickView,
           onLit: (v) => hero.style.setProperty("--lit", v.toFixed(3)),
-          tag: (p, x) => { const t = $("heroTag"); t.classList.toggle("on", !!p); if (p) { t.innerHTML = `${esc(p.name)} <b>${p.price ? rs(priceNow(p)) : "Price on request"}</b>`; t.style.left = Math.max(110, Math.min(innerWidth - 110, x)) + "px"; } },
+          tag: (p, x) => { const t = $("heroTag"); t.classList.toggle("on", !!p); if (p) { p = products.find((x) => x.id === p.id) || p; t.innerHTML = `${esc(p.name)} <b>${p.price ? rs(priceNow(p)) : "Price on request"}</b>`; t.style.left = Math.max(110, Math.min(innerWidth - 110, x)) + "px"; } },
         });
         api.onAll = (all) => { $("lightAll").textContent = all ? "Blow them out" : "Light them all"; $("heroHint").hidden = all; };
         $("lightAll").onclick = () => api.lightAll(!api.allLit);
@@ -388,7 +399,7 @@
     }
     const fresh = products.find((p) => p.badge === "NEW");
     if (fresh && $("new3d")) stage.whenNear($("new3d"), () => stage.spotlight($("new3d"), fresh, RArt.ground(fresh.art)));
-    if (bestList.length) stage.whenNear($("thali3d"), () => { turntable = stage.thali($("thali3d"), "#E7DFD9", { onFront: bestFront, onOpen: (i) => quickView(bestList[i].id) }); turntable.set(bestList); });
+    if (bestList.length) stage.whenNear($("thali3d"), () => { turntable = stage.thali($("thali3d"), "#E7DFD9", { onFront: bestFront, onOpen: (i) => quickView(bestList[i].id) }); turntable.set(bestList); if (turnFirst) turntable.to(turnFirst); });
     if (!stage.still) $("story").classList.add("run");
     onScroll();
     stage.whenNear($("story3d"), () => stage.story($("story3d"), "#240D0E", () => storyP));
@@ -406,9 +417,12 @@
   // ---------- start ----------
   async function start() {
     try {
-      const r = await fetch("/api/store", { cache: "no-store" });
-      if (!r.ok) throw new Error();
-      S = await r.json();
+      if (PREVIEW) { preview = await import("./preview.js"); S = await preview.connect(previewShop); }
+      else {
+        const r = await fetch("/api/store", { cache: "no-store" });
+        if (!r.ok) throw new Error();
+        S = await r.json();
+      }
     } catch {
       document.querySelector("main").insertAdjacentHTML("afterbegin", `<p class="empty" style="padding:30px">The shop could not load. Please refresh the page.</p>`);
       return;
@@ -419,6 +433,23 @@
     // fade the header only on scroll, never on the first paint
     requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add("anim")));
     try { stage = await import("./stage.js"); sceneStart(); } catch (e) { console.warn("3D is not available, showing drawings.", e); plainPictures(); }
+    if (preview) preview.ready();
   }
+  /** What preview.js may do with this page. */
+  const previewShop = {
+    update(next) {
+      const canvas = $("new3d");
+      S = next; products = S.products.filter((p) => !p.hidden);
+      texts(); announcements(); cats(); newArrivals(); best(); shop(); faq(); popup(); drawBag();
+      if (canvas && $("new3d")) $("new3d").replaceWith(canvas); // keep the running 3D scene
+      if (stage) mount($("new"));
+      if (stage) mount($("bestGrid"));
+    },
+    message: (i) => announcements(i),
+    everything() { shopCat = bestCat = "All"; query = ""; best(); shop(); },
+    turnTo(id) { const i = bestList.findIndex((p) => p.id === id); turnFirst = Math.max(0, i); if (turntable && i >= 0) turntable.to(i); else if (i >= 0 && !no3d) bestFront(i); },
+    quickView, showBox, openDrawer, closeDrawers, toast,
+    bagWith(items, code) { bag = items; $("code").value = code; askedCode = ""; offer = null; drawBag(); if (code) checkCode(); else codeSay(""); },
+  };
   start();
 })();

@@ -109,7 +109,7 @@
             <label class="btn line sm" for="img-${p.id}" style="width:100%">${p.image ? "Change photo" : "Upload photo"}</label>
             <input id="img-${p.id}" class="sr" type="file" accept="image/jpeg,image/png,image/webp" data-upload="${esc(p.id)}">
             ${p.image ? `<button class="btn line sm" type="button" data-noimg="${esc(p.id)}" style="width:100%;margin-top:6px">Remove photo</button>` : ""}
-            <label for="art-${p.id}">Drawing ${p.image ? "(used if no photo)" : ""}</label>
+            <label for="art-${p.id}">Candle shape ${p.image ? "(used if no photo)" : ""}</label>
             <select id="art-${p.id}" data-p="${esc(p.id)}" data-k="art">${RArt.kinds.map((k) => `<option value="${k}" ${k === p.art ? "selected" : ""}>${RArt.names[k]}</option>`).join("")}</select>
             <label for="color-${p.id}">Wax colour</label>
             <input id="color-${p.id}" type="color" data-p="${esc(p.id)}" data-k="color" value="${esc(p.color)}">
@@ -266,7 +266,7 @@
     document.querySelectorAll("[data-s]").forEach((el) => (el.value = draft.settings[el.dataset.s] ?? ""));
     $("s-categories").value = draft.settings.categories.join("\n");
     const img = draft.settings.heroImage;
-    $("heroImg").innerHTML = `${img ? `<span class="th"><img src="${esc(img)}" alt=""></span>` : `<span class="muted small">Using the drawn candle scene</span>`}
+    $("heroImg").innerHTML = `${img ? `<span class="th"><img src="${esc(img)}" alt=""></span>` : `<span class="muted small">Showing your candles</span>`}
       <label class="btn line sm" for="heroFile">${img ? "Change photo" : "Upload photo"}</label><input id="heroFile" class="sr" type="file" accept="image/jpeg,image/png,image/webp">
       ${img ? `<button class="btn line sm" type="button" id="heroNoImg">Remove</button>` : ""}`;
     renderFaq();

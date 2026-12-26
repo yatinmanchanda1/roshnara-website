@@ -215,10 +215,10 @@
     $("name-" + id).focus();
   });
 
-  async function upload(file) {
+  async function upload(file, max = 1200) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Please choose a JPG, PNG or WebP photo.");
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("That photo could not be opened.")); i.src = URL.createObjectURL(file); });
-    const max = 1200, s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(img.src);
@@ -366,8 +366,33 @@
     $("heroImg").innerHTML = `${img ? `<span class="th"><img src="${esc(img)}" alt=""></span>` : `<span class="muted small">Showing your candles</span>`}
       <label class="btn line sm" for="heroFile">${img ? "Change photo" : "Upload photo"}</label><input id="heroFile" class="sr" type="file" accept="image/jpeg,image/png,image/webp">
       ${img ? `<button class="btn line sm" type="button" id="heroNoImg">Remove</button>` : ""}`;
+    renderShots();
     renderFaq();
   }
+  // Photos for the banner slides, category tiles and the story. "story" is the story photo, the rest are categories.
+  const shotOf = (k) => (k === "story" ? draft.settings.storyImage : (draft.settings.categoryPhotos || {})[k.slice(4)]) || "";
+  function setShot(k, url) {
+    if (k === "story") draft.settings.storyImage = url;
+    else { const all = { ...draft.settings.categoryPhotos }; if (url) all[k.slice(4)] = url; else delete all[k.slice(4)]; draft.settings.categoryPhotos = all; }
+    renderShots(); mark();
+  }
+  function shotRow(k, name, i) {
+    const img = shotOf(k);
+    return `<div class="imgrow shot"><span class="th">${img ? `<img src="${esc(img)}" alt="">` : ""}</span><b>${esc(name)}</b>
+      <label class="btn line sm" for="shot-${i}">${img ? "Change photo" : "Upload photo"}</label><input id="shot-${i}" class="sr" type="file" accept="image/jpeg,image/png,image/webp" data-shot="${esc(k)}" aria-label="Photo for ${esc(name)}">
+      ${img ? `<button class="btn line sm" type="button" data-noshot="${esc(k)}">Remove</button>` : ""}</div>`;
+  }
+  function renderShots() {
+    $("catShots").innerHTML = draft.settings.categories.map((c, i) => shotRow("cat:" + c, c, i)).join("");
+    $("storyShot").innerHTML = shotRow("story", "Story photo (optional)", "story");
+  }
+  $("tab-site").addEventListener("change", async (e) => {
+    const k = e.target.dataset.shot, file = k && e.target.files[0];
+    if (!file) return;
+    try { toast("Uploading photo…"); setShot(k, await upload(file, 1800)); toast("Photo added. Press Save changes to put it on the website."); }
+    catch (err) { if (err.message !== "401") toast(err.message, true); }
+  });
+  $("tab-site").addEventListener("click", (e) => { const b = e.target.closest("[data-noshot]"); if (b) setShot(b.dataset.noshot, ""); });
   document.querySelectorAll("[data-s]").forEach((el) => el.addEventListener("input", () => {
     let v = el.value;
     if (el.dataset.s === "whatsapp") { v = v.replace(/\D/g, ""); el.value = v; }
@@ -375,11 +400,11 @@
     draft.settings[el.dataset.s] = v; mark();
   }));
   $("s-categories").addEventListener("input", (e) => {
-    draft.settings.categories = [...new Set(e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))].slice(0, 12); mark();
+    draft.settings.categories = [...new Set(e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))].slice(0, 12); renderShots(); mark();
   });
   $("heroImg").addEventListener("change", async (e) => {
     if (e.target.id !== "heroFile" || !e.target.files[0]) return;
-    try { toast("Uploading photo…"); draft.settings.heroImage = await upload(e.target.files[0]); renderSite(); mark(); toast("Banner photo added. Press Save changes."); }
+    try { toast("Uploading photo…"); draft.settings.heroImage = await upload(e.target.files[0], 2000); renderSite(); mark(); toast("Banner photo added. Press Save changes."); }
     catch (err) { if (err.message !== "401") toast(err.message, true); }
   });
   $("heroImg").addEventListener("click", (e) => { if (e.target.id === "heroNoImg") { draft.settings.heroImage = ""; renderSite(); mark(); } });

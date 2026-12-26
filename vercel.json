@@ -12,6 +12,9 @@
   },
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/shop", "destination": "/index.html" },
+    { "source": "/help", "destination": "/index.html" },
+    { "source": "/p/:id", "destination": "/index.html" },
     { "source": "/api/:path*", "destination": "/api/index?__route=/api/:path*" },
     { "source": "/uploads/:path*", "destination": "/api/index?__route=/uploads/:path*" }
   ],

@@ -11,32 +11,35 @@
   let S = null; // the store from the server
   let products = [];
   let bag = store.get("rk_bag", {}); // id -> qty
-  let shopCat = "All", query = "", bestCat = "All";
 
   const priceNow = (p) => (p.salePrice ? p.salePrice : p.price);
   const priceHtml = (p) => !p.price ? `<span>Price on request</span>`
-    : p.salePrice ? `<s>${rs(p.price)}</s><span class="now">${rs(p.salePrice)}</span>` : `<span>${rs(p.price)}</span>`;
-  let stage = null, no3d = false; // the 3D scenes (stage.js); if they cannot run, drawings are used instead
+    : p.salePrice ? `<span class="now">${rs(p.salePrice)}</span> <s>${rs(p.price)}</s>` : `<span>${rs(p.price)}</span>`;
+  const url = (p) => "/p/" + encodeURIComponent(p.id);
+  const catUrl = (c) => "/shop?c=" + slug(c);
+  let stage = null, no3d = false; // the 3D candles (stage.js); if they cannot run, drawings are used instead
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // A product's picture: its photo, or its candle drawn in 3D until there is one.
   const pic = (p, o = {}) => p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`
     : no3d ? RArt.draw(p.art, p.color)
-    : `<canvas data-art="${esc(p.art)}" data-color="${esc(p.color)}" data-ground="${o.ground || RArt.ground(p.art)}"${o.small ? ` data-size="s"` : ""}${o.live ? ` data-live="1"` : ""}${o.lit ? ` data-lit="1"` : ""} aria-hidden="true"></canvas>`;
+    : `<canvas data-art="${esc(p.art)}" data-color="${esc(p.color)}" data-ground="${RArt.ground(p.art)}"${o.size ? ` data-size="${o.size}"` : ""}${o.live ? ` data-live="1"` : ""} data-lit="1" aria-hidden="true"></canvas>`;
   const mount = (el) => { if (stage) stage.mount(el); };
-  const badgeHtml = (p) => {
-    const b = [];
-    if (p.soldOut) b.push(`<span class="badge out">Sold out</span>`);
-    if (p.badge) b.push(`<span class="badge ${esc(p.badge.split(" ")[0].toLowerCase())}">${esc(p.badge)}</span>`);
-    else if (p.salePrice) b.push(`<span class="badge sale">Sale</span>`);
-    return b.length ? `<div class="badges">${b.join("")}</div>` : "";
-  };
-  const addBtn = (p, cls = "btn add") => `<button class="${cls}" type="button" data-add="${esc(p.id)}" ${p.soldOut ? "disabled" : ""}>${p.soldOut ? "Sold out" : "Add to bag"}</button>`;
+  const flag = (p) => p.soldOut ? "Sold out" : p.badge ? p.badge.charAt(0) + p.badge.slice(1).toLowerCase() : p.salePrice ? "Sale" : "";
+  const plus = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>';
   const card = (p) => `<article class="pc${p.soldOut ? " out" : ""}">
-    <button class="ph" type="button" data-view="${esc(p.id)}" aria-label="View ${esc(p.name)}" style="background:${RArt.ground(p.art)}">${pic(p, { live: true, lit: !p.soldOut })}</button>
-    ${badgeHtml(p)}
-    <h3><button type="button" data-view="${esc(p.id)}">${esc(p.name)}</button></h3>
-    ${p.pack ? `<p class="pack">${esc(p.pack)}</p>` : ""}
-    <div class="pc-buy"><p class="price">${priceHtml(p)}</p>${addBtn(p)}</div>
+    <a class="ph" href="${url(p)}" tabindex="-1" aria-hidden="true" style="background:${RArt.ground(p.art)}">${pic(p, { live: true })}</a>
+    ${flag(p) ? `<span class="flag">${esc(flag(p))}</span>` : ""}
+    <div class="pc-in"><h3><a href="${url(p)}">${esc(p.name)}</a></h3>${p.soldOut ? "" : `<button class="plus" type="button" data-add="${esc(p.id)}" aria-label="Add ${esc(p.name)} to bag">${plus}</button>`}</div>
+    <p class="price">${priceHtml(p)}${p.pack ? ` <small>${esc(p.pack)}</small>` : ""}</p>
   </article>`;
+  const usedCats = () => S.settings.categories.filter((c) => products.some((p) => p.category === c));
+  const inCat = (c) => products.filter((p) => p.category === c);
+  const catShot = (c) => (S.settings.categoryPhotos || {})[c] || "";
+  /** The picture that stands for a category: its own photo, else a product photo, else a candle. */
+  const catPic = (c, size) => {
+    const shot = catShot(c), list = inCat(c), p = list.find((x) => x.image) || list[0];
+    return shot ? `<img src="${esc(shot)}" alt="" loading="lazy">` : pic(p, { size });
+  };
 
   const waNumber = () => S.settings.whatsapp;
   const waLink = (text) => `https://wa.me/${waNumber()}?text=${encodeURIComponent(text)}`;
@@ -66,101 +69,183 @@
 
   // ---------- static texts ----------
   function texts() {
-    const st = S.settings;
+    const st = S.settings, paras = st.storyText.split(/\n\s*\n/).filter(Boolean);
     $("brand").textContent = st.brand.toUpperCase();
-    document.documentElement.classList.toggle("photo-hero", !!st.heroImage);
-    const style = st.heroStyle || "festive"; // festive | plain | none (chosen in the admin)
-    $("hero").hidden = style === "none";
-    $("hero").classList.toggle("plain", style === "plain");
-    headerLook();
-    $("heroEyebrow").textContent = st.heroEyebrow;
-    $("heroTitle").textContent = st.heroTitle || st.brand;
-    $("heroText").textContent = st.heroText;
-    $("heroBtn").textContent = st.heroButton || "Shop now";
-    if (st.heroImage) {
-      const art = $("heroArt"); art.classList.add("photo");
-      art.innerHTML = `<img src="${esc(st.heroImage)}" alt="">`;
-    }
-    $("tagline").textContent = st.tagline;
-    $("storyH").textContent = st.storyTitle;
-    $("storyText").innerHTML = st.storyText.split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join("");
+    $("homeH").textContent = `${st.brand}: ${st.tagline}`;
+    $("storyH").textContent = $("helpStoryH").textContent = st.storyTitle;
+    $("storyLead").textContent = paras[0] || st.tagline;
+    $("storyText").innerHTML = paras.map((p) => `<p>${esc(p)}</p>`).join("");
     $("footTag").textContent = st.tagline;
     $("footCity").textContent = st.city;
     const phone = st.whatsapp.replace(/^91(?=\d{10}$)/, "").replace(/^(\d{5})(\d{5})$/, "$1 $2");
-    $("footPhone").textContent = "WhatsApp " + phone;
+    $("footPhone").innerHTML = `<a href="${esc(waLink(`Hello ${st.brand}!`))}" target="_blank" rel="noopener">WhatsApp ${esc(phone)}</a>`;
     $("footIg2").textContent = "@" + st.instagram;
     $("contact").innerHTML = `<span>WhatsApp <b>${esc(phone)}</b></span> <span>Instagram <b>@${esc(st.instagram)}</b></span>`;
     $("vipWa").href = waLink(`Hello ${st.brand}! Please add me to your offers list.`);
     $("footWa2").href = waLink(`Hello ${st.brand}!`);
-    $("vipIg").href = $("footIg2").href = igLink();
+    $("footIg2").href = igLink();
     $("year").textContent = new Date().getFullYear();
-  }
-
-  // ---------- categories ----------
-  function cats() {
-    const used = S.settings.categories.filter((c) => products.some((p) => p.category === c));
-    const links = used.map((c) => `<a href="#shop" data-cat="${esc(c)}">${esc(c)}</a>`).join("");
-    const hasNew = products.some((p) => p.badge === "NEW"), hasBest = products.some((p) => p.bestseller);
-    const top = `${hasNew ? `<a href="#new">New</a>` : ""}${hasBest ? `<a href="#best">Bestsellers</a>` : ""}`;
-    $("navCats").innerHTML = top + links;
-    $("menuList").innerHTML = `<li><a href="#shop" data-cat="All">Shop all</a></li>${used.map((c) => `<li><a href="#shop" data-cat="${esc(c)}">${esc(c)}</a></li>`).join("")}${hasNew ? `<li><a href="#new">New</a></li>` : ""}${hasBest ? `<li><a href="#best">Bestsellers</a></li>` : ""}<li><a href="#order">How to order</a></li><li><a href="#faq">Questions</a></li>`;
-    $("footCats").innerHTML = used.map((c) => `<li><a href="#shop" data-cat="${esc(c)}">${esc(c)}</a></li>`).join("");
-    const tile = (c, list) => `<button type="button" data-shopcat="${esc(c)}" aria-pressed="${c === shopCat}">${esc(c === "All" ? "Everything" : c)}<small>${list.length}</small></button>`;
-    $("shopTabs").innerHTML = products.length ? tile("All", products) + used.map((c) => tile(c, products.filter((p) => p.category === c))).join("") : "";
-  }
-
-  // ---------- grids ----------
-  function newArrivals() {
-    const list = products.filter((p) => p.badge === "NEW"), sec = $("new"), p = list[0];
-    sec.hidden = !p;
-    if (!p) return;
-    sec.classList.toggle("water", p.art === "daisy" && !p.image);
-    const g = RArt.ground(p.art), water = p.art === "daisy" && !p.image;
-    const [cr, cg, cb] = [1, 3, 5].map((i) => parseInt(g.slice(i, i + 2), 16));
-    sec.classList.toggle("pale", !water && cr * 0.3 + cg * 0.59 + cb * 0.11 > 150); // dark words on a light wall
-    sec.style.setProperty("--ground", water ? "#0A1416" : g);
-    sec.innerHTML = `<div class="new-pic">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : no3d ? RArt.draw(p.art, p.color) : `<canvas id="new3d" aria-hidden="true"></canvas>`}</div>
-      <div class="new-in"><p class="new-flag">New in ${esc(p.category || "the shop")}</p><h2 id="newH">${esc(p.name)}</h2><p>${esc(p.description)}</p>
-      <p class="price big">${priceHtml(p)}${p.pack ? ` <small>${esc(p.pack)}</small>` : ""}</p>
-      <div class="new-row">${addBtn(p, "btn light")}<button class="textbtn" type="button" data-view="${esc(p.id)}">See it closer</button></div></div>
-      ${list.length > 1 ? `<div class="new-more pgrid">${list.slice(1, 5).map(card).join("")}</div>` : ""}`;
-  }
-  let bestList = [], bestAt = 0, turntable = null;
-  function best() {
-    const all = products.filter((p) => p.bestseller);
-    const sec = $("best");
-    if (!all.length) { sec.hidden = true; return; }
-    sec.hidden = false;
-    const cs = ["All", ...S.settings.categories.filter((c) => all.some((p) => p.category === c))];
-    if (!cs.includes(bestCat)) bestCat = "All";
-    $("bestTabs").innerHTML = cs.map((c) => `<button type="button" data-bestcat="${esc(c)}" aria-pressed="${c === bestCat}">${esc(c)}</button>`).join("");
-    bestList = all.filter((p) => bestCat === "All" || p.category === bestCat).slice(0, 12); bestAt = 0;
-    $("railPrev").hidden = $("railNext").hidden = bestList.length < 2;
-    $("bestGrid").hidden = !no3d; $("thali").hidden = $("bestFront").hidden = no3d;
-    if (no3d) $("bestGrid").innerHTML = bestList.map(card).join("");
-    else { bestFront(0); if (turntable) turntable.set(bestList); }
-  }
-  /** The words under the thali: whichever candle has turned to the front. */
-  function bestFront(i) {
-    bestAt = i;
-    const p = bestList[i];
-    if (!p) return;
-    $("bestFront").innerHTML = `${badgeHtml(p)}<h3><button type="button" data-view="${esc(p.id)}">${esc(p.name)}</button></h3><p class="pack">${esc(p.pack)}</p><p class="price">${priceHtml(p)}</p>${addBtn(p, "btn")}`;
-  }
-  function shop() {
-    const q = query.trim().toLowerCase();
-    const list = products.filter((p) => (shopCat === "All" || p.category === shopCat)
-      && (!q || [p.name, p.category, p.pack, p.description].join(" ").toLowerCase().includes(q)));
-    $("shopGrid").innerHTML = list.length ? list.map(card).join("") : `<p class="empty">${q ? `No candles match "${esc(query.trim())}". Try another word, or message us on WhatsApp.` : "New candles are being poured. Message us on WhatsApp to ask what is ready."}</p>`;
-    mount($("shopGrid"));
-    $("shopCount").classList.toggle("sr", !q); // the filters already show their own numbers
-    $("shopCount").textContent = `${list.length} ${list.length === 1 ? "candle" : "candles"}${q ? ` for "${query.trim()}"` : ""}${shopCat !== "All" ? ` in ${shopCat}` : ""}`;
-    document.querySelectorAll("[data-shopcat]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.shopcat === shopCat));
-  }
-  function faq() {
-    const sec = $("faq");
-    sec.hidden = !S.faq.length;
+    $("faq").hidden = !S.faq.length;
     $("faqList").innerHTML = S.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("");
+  }
+  function menus() {
+    const used = usedCats(), hasBest = products.some((p) => p.bestseller), hasNew = products.some((p) => p.badge === "NEW");
+    const a = (h, t) => `<a href="${h}">${esc(t)}</a>`;
+    const extra = [hasNew && ["/shop?tag=new", "New in"], hasBest && ["/shop?tag=best", "Best sellers"]].filter(Boolean);
+    $("navCats").innerHTML = [...(hasNew ? [extra[0]] : []), ...used.slice(0, 3).map((c) => [catUrl(c), c])].map((x) => a(...x)).join("") + a("/shop", "Shop all");
+    const li = (list) => list.map((x) => `<li>${a(...x)}</li>`).join("");
+    $("menuList").innerHTML = li([["/shop", "Shop all"], ...extra, ...used.map((c) => [catUrl(c), c]), ["/help", "How to order"], ["/help#faq", "Questions"], ["/help#story", "Our story"]]);
+    $("footCats").innerHTML = li([...extra, ...used.map((c) => [catUrl(c), c]), ["/shop", "Shop all"]]);
+  }
+
+  // ---------- home ----------
+  const ROOMS = [{ wall: "#24484B", table: "#17292B", bg: "#0A1314" }, { wall: "#6A4A2C", table: "#3A2818", bg: "#160E08" }, { wall: "#54304F", table: "#2D1A2B", bg: "#120A12" }, { wall: "#47502F", table: "#262B1A", bg: "#0F110A" }, { wall: "#2F4260", table: "#1A2434", bg: "#0A0E15" }];
+  let slides = [], at = 0;
+  const from = (list) => { const n = list.filter((p) => p.price).map(priceNow); return n.length ? `From ${rs(Math.min(...n))}` : ""; };
+  function hero() {
+    const st = S.settings, ready = products.filter((p) => !p.soldOut);
+    slides = [];
+    if (st.heroStyle !== "none") {
+      slides.push({ title: st.heroTitle || st.brand, sub: st.heroText || st.heroEyebrow, cta: st.heroButton || "Shop now", href: "/shop", img: st.heroImage, items: ready.slice(0, 7), style: st.heroStyle });
+      usedCats().slice(0, 6).forEach((c, i) => {
+        const list = inCat(c).filter((p) => !p.soldOut), photo = catShot(c) || (list.find((p) => p.image) || {}).image;
+        if (!list.length) return;
+        let items = list.slice(0, 5); while (items.length < 3) items = items.concat(list).slice(0, 3);
+        slides.push({ title: c, sub: from(list), cta: "Shop now", href: catUrl(c), img: photo, items, room: ROOMS[i % ROOMS.length] });
+      });
+    }
+    $("hero").hidden = !slides.length;
+    $("slides").innerHTML = slides.map((x, i) => `<div class="slide" data-i="${i}" role="group" aria-label="${i + 1} of ${slides.length}"${x.room ? ` style="background:${x.room.bg}"` : ""}>
+      ${x.img ? `<img src="${esc(x.img)}" alt="" ${i ? 'loading="lazy"' : ""}>` : no3d ? "" : `<canvas aria-hidden="true"></canvas>`}
+      <div class="stxt"><h2>${esc(x.title)}</h2>${x.sub ? `<p>${esc(x.sub)}</p>` : ""}<a class="ulink" href="${x.href}">${esc(x.cta)}</a></div></div>`).join("");
+    $("dots").innerHTML = slides.length > 1 ? slides.map((x, i) => `<button type="button" data-dot="${i}" aria-label="Slide ${i + 1}: ${esc(x.title)}"><i></i></button>`).join("") : "";
+    $("heroPrev").hidden = $("heroNext").hidden = slides.length < 2;
+    at = 0; seen(0);
+  }
+  function buildSlide(i) {
+    const x = slides[i];
+    if (!stage || !x || x.img || x.built || !x.items.length) return;
+    x.built = true;
+    stage.hero($("slides").children[i].querySelector("canvas"), { items: x.items, style: x.style, room: x.room, onOpen: (id) => go("/p/" + encodeURIComponent(id)), onLit() {}, tag() {} });
+  }
+  function seen(i) {
+    at = i;
+    document.querySelectorAll("[data-dot]").forEach((d, k) => { d.classList.toggle("on", k === i); d.setAttribute("aria-current", k === i); });
+    buildSlide(i); setTimeout(() => buildSlide((i + 1) % slides.length), 900);
+    restart();
+  }
+  const slideTo = (i) => { const box = $("slides"); if (slides.length) box.scrollTo({ left: ((i + slides.length) % slides.length) * box.clientWidth, behavior: still ? "auto" : "smooth" }); };
+  // Slides move on by themselves, but never while someone is pointing at or tabbing through them.
+  let held = false;
+  function restart() {
+    clearTimeout(restart.t); $("hero").classList.toggle("held", held || still);
+    if (!still && !held && slides.length > 1) restart.t = setTimeout(() => { if (!document.hidden && !$("v-home").hidden && scrollY < innerHeight * 0.6 && !document.querySelector("dialog[open]")) slideTo(at + 1); else restart(); }, 7000);
+  }
+  const seeAll = (n, href) => `<a class="ulink" href="${href}">See all ${n} candles</a>`;
+  function home() {
+    const fresh = products.filter((p) => p.badge === "NEW"), isNew = fresh.length > 2;
+    $("newH").textContent = isNew ? "New in" : "Our candles";
+    const first = isNew ? fresh : [...fresh, ...products.filter((p) => p.badge !== "NEW")];
+    $("newRail").innerHTML = first.slice(0, 12).map(card).join("");
+    $("new").hidden = !first.length;
+    $("newMore").innerHTML = seeAll(products.length, "/shop");
+    const used = usedCats();
+    $("cats").hidden = used.length < 2;
+    $("catRail").innerHTML = used.map((c) => `<a class="tile" href="${catUrl(c)}">${catPic(c, "600x760")}<b>${esc(c)}</b></a>`).join("");
+    const best = products.filter((p) => p.bestseller);
+    $("best").hidden = !best.length;
+    $("bestRail").innerHTML = best.slice(0, 12).map(card).join("");
+    $("bestMore").innerHTML = best.length > 4 ? seeAll(best.length, "/shop?tag=best") : "";
+    const sideList = products.filter((p) => !p.soldOut && !(p.badge === "NEW")).slice(-4), mini = (p) => `<a class="mini" href="${url(p)}"><span class="ph" style="background:${RArt.ground(p.art)}">${pic(p)}</span><b>${esc(p.name)}</b><span>${priceHtml(p)}</span></a>`;
+    $("featL").innerHTML = sideList.slice(0, 2).map(mini).join(""); $("featR").innerHTML = sideList.slice(2, 4).map(mini).join("");
+    $("story").classList.toggle("alone", sideList.length < 4);
+    const shot = S.settings.storyImage;
+    $("storyPic").innerHTML = shot ? `<img src="${esc(shot)}" alt="" loading="lazy">` : no3d ? "" : `<canvas id="story3d" aria-hidden="true"></canvas>`;
+    $("storyPic").hidden = !shot && no3d;
+    $("splits").innerHTML = used.filter((c) => inCat(c).length > 1).slice(0, 3).map((c) => { const l = inCat(c); return `<section class="split" aria-label="${esc(c)}"><a class="big" href="${catUrl(c)}">${catPic(c, "820x900")}<span><b>${esc(c)}</b><i>${esc(from(l))}</i></span></a><div><div class="grid ${l.length < 5 ? "two" : "three"}">${l.slice(0, 6).map(card).join("")}</div><p class="more left"><a class="ulink" href="${catUrl(c)}">See all ${l.length}</a></p></div></section>`; }).join("");
+    document.querySelectorAll("#v-home .rail").forEach(railButtons);
+  }
+  /** Round arrow buttons for a sideways row; they hide at each end and when everything fits. */
+  function railButtons(rail) {
+    let box = rail.parentElement;
+    if (!box.classList.contains("rbox")) {
+      box = document.createElement("div"); box.className = "rbox"; rail.before(box); box.append(rail);
+      for (const d of [-1, 1]) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "rgo " + (d < 0 ? "l" : "r"); b.setAttribute("aria-label", d < 0 ? "Show previous" : "Show more");
+        b.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="${d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}"/></svg>`;
+        b.onclick = () => rail.scrollBy({ left: d * rail.clientWidth * 0.8, behavior: still ? "auto" : "smooth" }); box.append(b);
+      }
+      const look = () => { box.classList.toggle("start", rail.scrollLeft < 8); box.classList.toggle("end", rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 8); };
+      rail.addEventListener("scroll", look, { passive: true }); new ResizeObserver(look).observe(rail); rail.look = look;
+    }
+    requestAnimationFrame(rail.look);
+  }
+
+  // ---------- shop ----------
+  function shopPage(params) {
+    const c = usedCats().find((x) => slug(x) === params.get("c")), tag = params.get("tag"), q = (params.get("q") || "").trim(), low = q.toLowerCase();
+    let list = c ? inCat(c) : products;
+    if (tag === "new") list = list.filter((p) => p.badge === "NEW");
+    if (tag === "best") list = list.filter((p) => p.bestseller);
+    if (low) list = list.filter((p) => [p.name, p.category, p.pack, p.description].join(" ").toLowerCase().includes(low));
+    const title = q ? `Results for “${q}”` : c || (tag === "new" ? "New in" : tag === "best" ? "Best sellers" : "All candles");
+    const crumbs = `<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>${esc(q ? "Search" : title)}</span></nav>`;
+    $("band").className = "band" + (c ? "" : " plain");
+    $("band").innerHTML = c ? `${catPic(c, "1500x560")}${crumbs}<div><h1>${esc(c)}</h1><p>${esc(from(list))}</p></div>` : `${crumbs}<h1>${esc(title)}</h1>`;
+    $("thumbs").innerHTML = [["", "All candles", products], ...usedCats().map((x) => [x, x, inCat(x)])].map(([x, name, l]) => { const on = !q && !tag && (x ? x === c : !c); return `<a href="${x ? catUrl(x) : "/shop"}"${on ? ' aria-current="page"' : ""}><span>${x ? catPic(x, "240x300") : pic(l[0] || {}, { size: "240x300" })}</span><b>${esc(name)} <small>${l.length}</small></b></a>`; }).join("");
+    $("shopCount").textContent = `${list.length} ${list.length === 1 ? "candle" : "candles"}`;
+    $("shopGrid").innerHTML = list.length ? list.map(card).join("") : `<p class="empty">${q ? `No candles match “${esc(q)}”. Try another word, or message us on WhatsApp.` : "New candles are being poured. Message us on WhatsApp to ask what is ready."}</p>`;
+    mount($("v-shop"));
+    return title;
+  }
+
+  // ---------- one candle ----------
+  let closeUp = null;
+  function productPage(p) {
+    const in3d = !!stage && !p.image;
+    $("pPic").style.background = RArt.ground(p.art);
+    $("p3d").hidden = $("pLight").hidden = !in3d;
+    $("pStill").hidden = in3d; $("pStill").innerHTML = in3d ? "" : p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : RArt.draw(p.art, p.color);
+    $("pLight").textContent = "Blow it out";
+    $("pCrumbs").innerHTML = `<a href="/shop">Shop</a>${p.category ? `<a href="${catUrl(p.category)}">${esc(p.category)}</a>` : ""}`;
+    $("pName").textContent = p.name;
+    $("pPrice").innerHTML = priceHtml(p) + (flag(p) ? ` <small>${esc(flag(p))}</small>` : "");
+    $("pDesc").textContent = p.description; $("pDesc").hidden = !p.description;
+    $("pPack").innerHTML = p.pack ? `Pack: <b>${esc(p.pack)}</b>` : ""; $("pPack").hidden = !p.pack;
+    const b = $("pAdd"); b.dataset.add = p.id; b.disabled = p.soldOut; b.textContent = p.soldOut ? "Sold out" : "Add to bag";
+    $("pAsk").href = waLink(`Hello ${S.settings.brand}! I have a question about ${p.name}.`);
+    const others = products.filter((x) => x !== p && !x.soldOut), mix = [...others.filter((x) => x.category === p.category), ...others.filter((x) => x.category !== p.category)];
+    $("withSec").hidden = !mix.length; $("withRail").innerHTML = mix.slice(0, 10).map(card).join(""); railButtons($("withRail")); $("withRail").scrollLeft = 0;
+    mount($("withSec"));
+    if (in3d) { closeUp ||= stage.closeUp($("p3d")); closeUp.show(p, RArt.ground(p.art)); }
+  }
+
+  // ---------- pages ----------
+  function route(y = 0) {
+    const old = { "#shop": "/shop", "#new": "/shop?tag=new", "#best": "/shop?tag=best", "#order": "/help", "#faq": "/help#faq" }[location.pathname === "/" ? location.hash : ""];
+    if (old) history.replaceState(null, "", old); // links from the earlier one-page shop
+    const path = location.pathname.replace(/(.)\/$/, "$1"), params = new URLSearchParams(location.search);
+    let view = { "/shop": "shop", "/help": "help" }[path] || "home", title = "", p;
+    if (path.startsWith("/p/")) {
+      let id = ""; try { id = decodeURIComponent(path.slice(3)); } catch {}
+      p = products.find((x) => x.id === id);
+      if (p) view = "product"; else { history.replaceState(null, "", "/shop"); view = "shop"; toast("That candle is not in the shop any more."); }
+    }
+    for (const v of ["home", "shop", "product", "help"]) $("v-" + v).hidden = v !== view;
+    if (view === "shop") title = shopPage(p === undefined && path.startsWith("/p/") ? new URLSearchParams() : params);
+    if (view === "product") { productPage(p); title = p.name; }
+    if (view === "help") title = "How to order";
+    $("q").value = view === "shop" ? params.get("q") || "" : "";
+    document.title = title ? `${title} | ${S.settings.brand}` : `${S.settings.brand} | Hand Crafted Candles, Faridabad`;
+    document.querySelectorAll(".cats a").forEach((a) => a.getAttribute("href") === location.pathname + location.search ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    const spot = view === "help" && { "#faq": "faq", "#story": "our-story" }[location.hash];
+    if (spot) $(spot).scrollIntoView(); else scrollTo({ top: y, behavior: "instant" });
+    if (view === "home") { onScroll(); restart(); }
+    headerLook();
+  }
+  function go(to) {
+    history.replaceState({ y: scrollY }, "");
+    history.pushState(null, "", to); route();
   }
 
   // ---------- bag ----------
@@ -178,7 +263,7 @@
     const n = items.reduce((s, i) => s + i.q, 0);
     $("bagCount").hidden = !n; $("bagCount").textContent = n;
     $("bagItems").innerHTML = items.length ? items.map(({ p, q }) => `<div class="bi">
-      <div class="th" style="background:${RArt.ground(p.art)}">${pic(p, { small: true, lit: true })}</div>
+      <div class="th" style="background:${RArt.ground(p.art)}">${pic(p, { size: "220x260" })}</div>
       <div><b>${esc(p.name)}</b><small>${esc(p.pack)}</small><small>${p.price ? rs(priceNow(p)) : "Price on request"}</small>
         <div class="qty"><button type="button" data-q="${esc(p.id)}" data-d="-1" aria-label="One less ${esc(p.name)}">−</button><output>${q}</output><button type="button" data-q="${esc(p.id)}" data-d="1" aria-label="One more ${esc(p.name)}">+</button></div></div>
       <button class="rm" type="button" data-rm="${esc(p.id)}">Remove</button></div>`).join("")
@@ -253,12 +338,12 @@
     if (!p || p.soldOut) return;
     bag[id] = (bag[id] || 0) + 1;
     drawBag();
-    showHeader(); spark(from);
+    spark(from);
     toast(`${p.name} added to your bag`);
   }
 
   // ---------- drawers and dialogs ----------
-  let lastFocus = null, closeUp = null;
+  let lastFocus = null;
   function openDrawer(id) {
     lastFocus = document.activeElement;
     clearTimeout(closeDrawers.t);
@@ -273,23 +358,6 @@
     clearTimeout(closeDrawers.t);
     closeDrawers.t = setTimeout(() => open.forEach((e) => { e.hidden = true; e.classList.remove("closing"); }), still ? 0 : 230);
     if (lastFocus) lastFocus.focus({ preventScroll: true });
-  }
-  function quickView(id) {
-    const p = products.find((x) => x.id === id);
-    if (!p) return;
-    const in3d = !!closeUp && !p.image;
-    $("qvPic").style.background = RArt.ground(p.art);
-    $("qv3d").hidden = $("qvLight").hidden = !in3d;
-    $("qvStill").hidden = in3d; $("qvStill").innerHTML = in3d ? "" : p.image ? pic(p) : RArt.draw(p.art, p.color);
-    $("qvLight").textContent = "Blow it out";
-    $("qvCat").textContent = p.category;
-    $("qvName").textContent = p.name;
-    $("qvPack").textContent = p.pack;
-    $("qvPrice").innerHTML = priceHtml(p);
-    $("qvDesc").textContent = p.description;
-    const b = $("qvAdd"); b.dataset.add = p.id; b.disabled = p.soldOut; b.textContent = p.soldOut ? "Sold out" : "Add to bag";
-    $("qv").showModal();
-    if (in3d) closeUp.show(p, RArt.ground(p.art));
   }
   function popup() {
     const o = S.popup;
@@ -315,91 +383,61 @@
   }
 
   // ---------- events ----------
-  const goTo = (id) => { const el = $(id); if (el) el.scrollIntoView({ behavior: still ? "auto" : "smooth" }); };
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button,a");
     if (!t) return;
-    if (t.dataset.add) { add(t.dataset.add, t); if (t.id === "qvAdd") $("qv").close(); return; }
-    if (t.dataset.view) return quickView(t.dataset.view);
-    if (t.dataset.cat) { shopCat = t.dataset.cat; query = ""; $("q").value = ""; shop(); closeDrawers(); return; }
-    if (t.dataset.shopcat) { shopCat = t.dataset.shopcat; shop(); return; }
-    if (t.dataset.bestcat) { bestCat = t.dataset.bestcat; best(); return; }
+    if (t.tagName === "A") {
+      const h = t.getAttribute("href") || "";
+      if (h.startsWith("/") && !t.target && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); closeDrawers(); go(h); }
+      return;
+    }
+    if (t.dataset.add) return add(t.dataset.add, t);
+    if (t.dataset.dot) return slideTo(+t.dataset.dot);
     if (t.dataset.q) { bag[t.dataset.q] = (bag[t.dataset.q] || 0) + Number(t.dataset.d); drawBag(); return; }
     if (t.dataset.rm) { delete bag[t.dataset.rm]; drawBag(); return; }
     if (t.hasAttribute("data-close")) return closeDrawers();
-    if (t.closest("#menu") && t.tagName === "A") closeDrawers();
   });
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  addEventListener("popstate", (e) => { if (S) { closeDrawers(); route(e.state?.y || 0); } });
   $("scrim").addEventListener("click", closeDrawers);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (!$("menu").hidden || !$("bag").hidden)) closeDrawers(); });
   $("menuBtn").addEventListener("click", () => openDrawer("menu"));
   $("bagBtn").addEventListener("click", () => { drawBag(); openDrawer("bag"); });
-  $("qvClose").addEventListener("click", () => $("qv").close());
-  $("qv").addEventListener("click", (e) => { if (e.target === $("qv")) $("qv").close(); });
+  $("chatBag").addEventListener("click", () => { drawBag(); openDrawer("bag"); });
+  $("pLight").addEventListener("click", () => { $("pLight").textContent = closeUp.toggle() ? "Blow it out" : "Light it"; });
   $("code").addEventListener("input", () => { clearTimeout(checkCode.t); checkCode.t = setTimeout(checkCode, 450); });
   $("code").addEventListener("change", checkCode);
-  $("searchBtn").addEventListener("click", () => { const f = $("searchForm"); f.hidden = !f.hidden; headerLook(); if (!f.hidden) $("q").focus(); });
-  // The header is clear over the banner, solid below it. It steps aside while you scroll down
-  // and comes back as soon as you scroll up.
-  let lastY = 0;
-  const bar = document.querySelector(".top");
-  function showHeader() { bar.classList.remove("away"); }
-  function headerLook() {
-    const hero = $("hero"), y = Math.max(0, scrollY);
-    bar.classList.toggle("clear", y < 20 && $("searchForm").hidden && hero && !hero.hidden);
-    if (Math.abs(y - lastY) > 6) { bar.classList.toggle("away", y > lastY && y > 300 && $("searchForm").hidden && !bar.contains(document.activeElement)); lastY = y; }
-  }
-  // The story moves with the scroll.
+  // search: on a phone the magnifier opens the box
+  $("searchBtn").addEventListener("click", () => { const on = $("top").classList.toggle("finding"); headerLook(); if (on) $("q").focus(); });
+  $("searchForm").addEventListener("submit", (e) => { e.preventDefault(); const q = $("q").value.trim(); $("top").classList.remove("finding"); $("q").blur(); if (S) go(q ? "/shop?q=" + encodeURIComponent(q) : "/shop"); });
+  // the banner
+  $("heroPrev").addEventListener("click", () => slideTo(at - 1));
+  $("heroNext").addEventListener("click", () => slideTo(at + 1));
+  $("slides").addEventListener("scroll", () => { const i = Math.round($("slides").scrollLeft / ($("slides").clientWidth || 1)); if (i !== at && slides[i]) seen(i); }, { passive: true });
+  addEventListener("resize", () => { const b = $("slides"); if (b.clientWidth) b.scrollTo({ left: at * b.clientWidth, behavior: "instant" }); });
+  for (const [n, v] of [["pointerenter", true], ["pointerleave", false], ["focusin", true], ["focusout", false]]) $("hero").addEventListener(n, (e) => { if (e.pointerType === "touch") return; held = v; restart(); });
+  // The header is clear over the banner and white everywhere else.
+  function headerLook() { $("top").classList.toggle("clear", scrollY < 20 && !$("v-home").hidden && !$("hero").hidden && !$("top").classList.contains("finding")); }
+  // The gift box beside the story is packed as it scrolls through the screen.
   let storyP = 0;
   function onScroll() {
     headerLook();
-    const box = $("story").querySelector(".pin").parentElement.getBoundingClientRect(), pin = document.querySelector(".pin"), run = $("story").classList.contains("run") ? innerHeight * 2.6 : 0;
-    storyP = run ? Math.max(0, Math.min(1, (-box.top + innerHeight * 0.12) / (run + innerHeight * 0.05))) : 0;
-    const at = storyP < 0.36 ? 0 : storyP < 0.62 ? 1 : 2;
-    if (run) [...$("made").children].forEach((li, i) => li.classList.toggle("on", i === at));
+    const r = $("storyPic").getBoundingClientRect();
+    if (r.height) storyP = Math.max(0, Math.min(1, (innerHeight - r.top - r.height * 0.35) / (innerHeight * 0.95)));
   }
   addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", onScroll);
-  headerLook();
-  $("searchForm").addEventListener("submit", (e) => { e.preventDefault(); query = $("q").value; shopCat = "All"; shop(); goTo("shop"); });
-  $("q").addEventListener("input", () => { query = $("q").value; shop(); });
-  $("railPrev").addEventListener("click", () => turntable && turntable.turn(-1));
-  $("railNext").addEventListener("click", () => turntable && turntable.turn(1));
-  $("thali").addEventListener("keydown", (e) => { if (turntable && e.key === "ArrowRight") turntable.turn(1); if (turntable && e.key === "ArrowLeft") turntable.turn(-1); });
-  $("qvLight").addEventListener("click", () => { $("qvLight").textContent = closeUp.toggle() ? "Blow it out" : "Light it"; });
-  $("chatBag").addEventListener("click", () => { drawBag(); openDrawer("bag"); });
 
   // ---------- 3D ----------
   function sceneStart() {
-    const st = S.settings, hero = $("hero");
-    if (!hero.hidden && !st.heroImage) {
-      const items = products.filter((p) => !p.soldOut).slice(0, 7);
-      if (items.length) {
-        const touch = stage.touch;
-        $("heroHint").textContent = touch ? "Tap a wick to light it" : "Touch a wick with your match";
-        const api = stage.hero($("hero3d"), {
-          items, style: st.heroStyle, onOpen: quickView,
-          onLit: (v) => hero.style.setProperty("--lit", v.toFixed(3)),
-          tag: (p, x) => { const t = $("heroTag"); t.classList.toggle("on", !!p); if (p) { t.innerHTML = `${esc(p.name)} <b>${p.price ? rs(priceNow(p)) : "Price on request"}</b>`; t.style.left = Math.max(110, Math.min(innerWidth - 110, x)) + "px"; } },
-        });
-        api.onAll = (all) => { $("lightAll").textContent = all ? "Blow them out" : "Light them all"; $("heroHint").hidden = all; };
-        $("lightAll").onclick = () => api.lightAll(!api.allLit);
-        $("heroFoot").hidden = false;
-      }
-    }
-    const fresh = products.find((p) => p.badge === "NEW");
-    if (fresh && $("new3d")) stage.whenNear($("new3d"), () => stage.spotlight($("new3d"), fresh, RArt.ground(fresh.art)));
-    if (bestList.length) stage.whenNear($("thali3d"), () => { turntable = stage.thali($("thali3d"), "#E7DFD9", { onFront: bestFront, onOpen: (i) => quickView(bestList[i].id) }); turntable.set(bestList); });
-    if (!stage.still) $("story").classList.add("run");
-    onScroll();
-    stage.whenNear($("story3d"), () => stage.story($("story3d"), "#240D0E", () => storyP));
-    let view; const open3d = () => (view ||= stage.closeUp($("qv3d")));
-    closeUp = { show: (...a) => open3d().show(...a), toggle: () => open3d().toggle() };
+    seen(at);
+    if ($("story3d")) stage.whenNear($("story3d"), () => stage.story($("story3d"), "#2A1214", () => storyP));
     mount(document);
+    if (!$("v-product").hidden) route(scrollY);
   }
   function plainPictures() {
-    no3d = true; stage = null; turntable = null; closeUp = null;
-    document.documentElement.classList.add("no3d"); $("story").classList.remove("run"); $("heroFoot").hidden = true;
-    cats(); newArrivals(); best(); shop(); drawBag(); onScroll();
+    no3d = true; stage = null; closeUp = null;
+    document.documentElement.classList.add("no3d");
+    hero(); home(); drawBag(); route(scrollY);
   }
   document.addEventListener("rk-3d-lost", plainPictures);
 
@@ -414,11 +452,10 @@
       return;
     }
     products = S.products.filter((p) => !p.hidden);
-    texts(); announcements(); cats(); newArrivals(); best(); shop(); faq(); drawBag(); popup(); onScroll();
-    if (location.hash.length > 1) goTo(location.hash.slice(1));
+    texts(); announcements(); menus(); hero(); home(); drawBag(); route(); popup();
     // fade the header only on scroll, never on the first paint
-    requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add("anim")));
-    try { stage = await import("./stage.js"); sceneStart(); } catch (e) { console.warn("3D is not available, showing drawings.", e); plainPictures(); }
+    requestAnimationFrame(() => requestAnimationFrame(() => $("top").classList.add("anim")));
+    try { stage = await import("/stage.js"); sceneStart(); } catch (e) { console.warn("3D is not available, showing drawings.", e); plainPictures(); }
   }
   start();
 })();

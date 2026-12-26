@@ -29,7 +29,7 @@ Nothing to install except Node.js (version 18 or newer).
   add a label (NEW, BEST SELLER, LIMITED, SALE); upload a photo; add, delete and reorder candles.
   Price 0 shows "Price on request".
 - **Offers:** the messages in the red bar at the top, and the welcome pop-up with an offer code.
-- **Website text:** the big banner (your candles in a dark room, or a banner photo), WhatsApp number, Instagram,
+- **Website text:** the banner slides, category photos and story photo, WhatsApp number, Instagram,
   categories, the story, and the questions and answers.
 
 Nothing changes on the website until you press **Save changes**. **Undo changes** goes back to the last save.
@@ -43,23 +43,25 @@ In the admin, under Offers:
 - **Put candles on sale**: cuts the price of all candles, or one category, in one go.
 - **Offer bar** and **welcome pop-up**: each code has a button that puts it in either.
 
-## How the shop page works
+## How the shop works
 
-The candles are real-time 3D models, so the shop looks finished before any photos are uploaded.
-An uploaded photo is always shown instead of the model on cards, in quick view and in the bag.
+The layout follows harbiwore.com: banner slides, sideways rows of candles, category tiles, and its own
+page for the shop (`/shop`), each candle (`/p/...`) and help (`/help`). All of them are `public/index.html`;
+`public/shop.js` shows the right part. New addresses must be added in both `vercel.json` and `app.js`.
 
-- `public/shop.js`: products, bag, search, WhatsApp message, buttons.
-- `public/stage.js`: the 3D scenes: the banner lit with a match, the new candle, the bestseller thali,
-  the shaped / coloured / packed story, and the candle inside each card.
+An uploaded photo is always shown first. Until there is one, the candle is drawn in 3D:
+
+- `public/shop.js`: pages, banner, bag, search, WhatsApp message.
+- `public/stage.js`: the 3D scenes: banner slides, the gift box beside the story, the candle in each card
+  and on the product page.
 - `public/candles.js`: one model per "Candle shape" in the admin, plus flame, wax glow and smoke.
 - `public/vendor/three.min.js`: the three.js 0.188 library (MIT), cut down to the parts used here.
 - `public/art.js`: flat drawings, used in the admin and in browsers without 3D, and the wall colour
   behind each candle.
 
-Scenes load only as you scroll near them, are drawn 30 times a second (60 while you move something) and stop when off screen.
-Computers that cannot keep up get still pictures of the lit candles. With "reduce motion" switched on,
-everything is shown lit and still. The "New" section shows candles labelled NEW and hides when there are none.
-The thali holds up to 12 bestsellers.
+Banner slides, category tiles and category pages use the category photos from the admin (Website text →
+Categories). Scenes stop when off screen, and computers that cannot keep up get still pictures.
+"New in" needs three or more candles labelled NEW; with fewer, the first row is "Our candles".
 
 ## Where things are kept
 

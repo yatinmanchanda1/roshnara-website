@@ -1,7 +1,7 @@
 // The 3D scenes. One WebGL renderer draws every scene in turn and copies the result onto ordinary
 // canvases, so the page can have many live candles without many graphics contexts.
 // A scene is only drawn while it is on screen.
-import { THREE, makeCandle, makeMatch, makeWater, shadow, lathe, scallop, once, metal, glass, wax, clamp, mix, smooth } from "./candles.js";
+import { THREE, makeCandle, makeMatch, shadow, lathe, scallop, once, metal, glass, wax, clamp, mix, smooth } from "./candles.js";
 
 // Computers without a real graphics chip get still pictures of the lit candles instead of moving ones.
 const weak = (() => {
@@ -129,8 +129,8 @@ function addView(canvas, { scene, camera, update, resize, busy }) {
 }
 
 // ---------- banner: a dark room the visitor lights ----------
-function hero(canvas, { items, style, onOpen, onLit, tag }) {
-  const room = style === "plain" ? { wall: "#6B5140", table: "#40302A", bg: "#17110E" } : { wall: "#5C2026", table: "#3A1618", bg: "#130809" };
+function hero(canvas, { items, style, room: own, onOpen, onLit, tag }) {
+  const room = own || style === "plain" && { wall: "#6B5140", table: "#40302A", bg: "#17110E" } || { wall: "#5C2026", table: "#3A1618", bg: "#130809" };
   const scene = newScene(room.bg, 0.12);
   scene.fog = new THREE.Fog(room.bg, 15, 34);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 60);
@@ -182,7 +182,7 @@ function hero(canvas, { items, style, onOpen, onLit, tag }) {
     // slide the picture so the candles stand near the bottom edge, whatever the screen shape
     tmp.set(0, 0, 0).project(camera);
     const y = ((1 - tmp.y) / 2) * v.h;
-    camera.setViewOffset(v.w, v.h, 0, y - v.h * (tall ? 0.86 : 0.83), v.w, v.h);
+    camera.setViewOffset(v.w, v.h, 0, y - v.h * (tall ? 0.54 : 0.62), v.w, v.h);
   }
   function update(t, dt) {
     born = born || t; idle += dt;
@@ -266,116 +266,6 @@ function placed(p, opts) {
   if (c.spec.floats) { const d = dish(); g.add(d.group); d.group.position.y = c.group.position.y = 0.48; c.dish = d; }
   const s = shadow(c.spec.floats ? 3.3 : 2.9); g.add(s); c.shade = s;
   return c;
-}
-
-// ---------- the new candle, on its own ----------
-function spotlight(canvas, p, ground) {
-  const water = p.art === "daisy";
-  const scene = newScene(water ? "#0A1416" : ground, water ? 0.36 : 0.45);
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#40202a", water ? 0.3 : 0.6));
-  const key = new THREE.DirectionalLight("#FFDCC0", water ? 0.75 : 1.3); key.position.set(-3, 6, 4); scene.add(key);
-  const all = []; let pond;
-  if (water) {
-    scene.fog = new THREE.Fog("#0A1416", 9, 20);
-    pond = makeWater(34, 26, "#13282C", touch ? 80 : 110); scene.add(pond.mesh);
-    for (const [x, z, s, r] of [[0, 0, 1.25, 0], [-2.5, -2.5, 0.66, 1], [2.75, -1.7, 0.8, 2], [0.7, -4.4, 0.6, 3], [2.3, 1.75, 0.55, 4]]) {
-      const c = makeCandle(p.art, p.color, { light: all.length < 2, halo: 3.8 });
-      c.power = 4; c.at = [x, z, r]; c.group.scale.setScalar(s); c.group.rotation.y = r; scene.add(c.group); all.push(c);
-    }
-  } else {
-    const c = placed(p, { halo: 4 }); c.power = 5; c.at = null; scene.add(c.root); all.push(c);
-  }
-  let seen = 0;
-  addView(canvas, {
-    scene, camera,
-    resize(v) { const wide = v.w / v.h > 1; camera.position.set(0, water ? 4.6 : 3.2, wide ? 8.2 : 10.5); camera.lookAt(0, water ? 0.1 : 0.9, 0); if (wide) camera.setViewOffset(v.w, v.h, -v.w * 0.17, 0, v.w, v.h); else camera.clearViewOffset(); },
-    update(t, dt) {
-      const r = canvas.getBoundingClientRect(), inside = r.top < innerHeight * 0.7 && r.bottom > innerHeight * 0.2;
-      seen = inside ? seen + dt : 0;
-      pond && pond.tick(t);
-      all.forEach((c, i) => {
-        if (still) c.set(1); else { const want = seen > 0.25 + i * 0.35; if (!!c.target !== want && (want || !inside)) c.light(want); }
-        if (c.at) { const [x, z, k] = c.at; c.group.position.set(x + Math.sin(t * 0.23 + k) * 0.18, 0.02 + Math.sin(t * 0.9 + k * 2) * 0.035, z + Math.cos(t * 0.19 + k) * 0.14); c.group.rotation.set(Math.sin(t * 0.8 + k) * 0.04, k + t * 0.05, Math.cos(t * 0.7 + k) * 0.04); }
-        else c.group.rotation.y = t * 0.25;
-        c.tick(t, dt);
-      });
-    },
-  });
-}
-
-// ---------- bestsellers on a turning thali ----------
-function thali(canvas, ground, { onFront, onOpen }) {
-  const scene = newScene(ground, 0.85);
-  const camera = new THREE.PerspectiveCamera(27, 1, 0.1, 60);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#A89A90", 0.7));
-  const key = new THREE.DirectionalLight("#FFF1E2", 1.6); key.position.set(-4, 7, 5); scene.add(key);
-  const plate = new THREE.Group(); scene.add(plate);
-  const steel = metal("#6B625E", { roughness: 0.34, metalness: 1 });
-  plate.add(new THREE.Mesh(scallop(lathe([[0, 0], [3.2, 0], [3.28, 0.03], [3.46, 0.3], [3.62, 0.36], [3.64, 0.32], [3.5, 0.24], [3.34, -0.06], [0, -0.08]], 300), 60, (y, r) => (r > 3.4 ? 0.008 : 0)), steel));
-  for (const r of [0.75, 0.95, 3.0]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.018, 8, 160).rotateX(Math.PI / 2), steel); ring.position.y = 0.01; plate.add(ring); }
-  const sh = shadow(9.6, 0.4, "58,40,34"); sh.position.set(0, -0.09, -0.3); sh.scale.set(9.6, 1, 8); scene.add(sh);
-  const lamp = new THREE.PointLight("#FF9A4A", 0, 9, 2); scene.add(lamp);
-  let items = [], ring = 2.25, rot = 0, goal = 0, vel = 0, drag = null, front = -1;
-  const step = () => (Math.PI * 2) / Math.max(1, items.length);
-  const wrap = (i) => ((i % items.length) + items.length) % items.length;
-  function set(products) {
-    items.forEach((c) => { plate.remove(c.root); c.dispose(); });
-    const n = products.length;
-    ring = n === 1 ? 0 : 2.15;
-    const size = n < 5 ? 0.92 : clamp((Math.PI * ring) / n / 1.22, 0.3, 0.86);
-    items = products.map((p, i) => {
-      const c = placed(p, { light: false, halo: 3.2 });
-      const a = i * ((Math.PI * 2) / n);
-      c.root.position.set(Math.sin(a) * ring, 0.02, Math.cos(a) * ring); c.root.rotation.y = a;
-      c.root.scale.setScalar(size * c.spec.size * (c.spec.floats ? 0.8 : 1)); c.size0 = c.root.scale.x;
-      plate.add(c.root); return c;
-    });
-    rot = still ? 0 : -1.2; goal = 0; front = -1; wake();
-  }
-  const turn = (d) => { goal = Math.round(goal / step()) * step() - d * step(); if (still) rot = goal; wake(); };
-  const v = addView(canvas, {
-    scene, camera, busy: () => !!drag || Math.abs(vel) > 0.25 || Math.abs(goal - rot) > 0.004,
-    resize(v) { const tall = v.w / v.h < 1.25; camera.position.set(0, tall ? 5.4 : 4.7, tall ? 12.7 / Math.min(1, v.w / v.h * 0.92) : 11.2); camera.lookAt(0, 0.62, 0); },
-    update(t, dt) {
-      if (!items.length) return;
-      if (drag) { /* the hand is turning it */ } else if (Math.abs(vel) > 0.25) { rot += vel * dt; vel *= Math.exp(-2.6 * dt); goal = Math.round((rot + vel * 0.12) / step()) * step(); }
-      else { vel = 0; rot += (goal - rot) * (1 - Math.exp(-(still ? 1e3 : 5.5) * dt)); }
-      plate.rotation.y = rot;
-      const f = wrap(Math.round(-rot / step()));
-      if (f !== front) { front = f; onFront(f, items.length); }
-      items.forEach((c, i) => {
-        c.light(i === front); if (still) c.set(i === front ? 1 : 0);
-        c.pop = mix(c.pop ?? 0, i === front && items.length > 1 ? 1 : 0, 1 - Math.exp(-6 * dt)); c.root.scale.setScalar(c.size0 * (1 + 0.16 * c.pop));
-        c.u.uLean.value += (clamp((drag ? drag.v : vel) * 0.12, -0.5, 0.5) - c.u.uLean.value) * 0.12;
-        c.dish && c.dish.tick(t); c.tick(t, dt);
-      });
-      const c = items[front]; lamp.position.copy(c.u.uFlame.value); lamp.position.y += 0.25; lamp.intensity = 2.2 * c.lit;
-    },
-  });
-  canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, last: e.clientX, time: performance.now(), v: 0, moved: 0 }; vel = 0; canvas.setPointerCapture(e.pointerId); canvas.classList.add("held"); });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    const now = performance.now(), dx = e.clientX - drag.last, k = 5.2 / v.w;
-    rot += dx * k; drag.moved += Math.abs(dx); drag.v = mix(drag.v, (dx * k) / Math.max(0.004, (now - drag.time) / 1000), 0.4);
-    drag.last = e.clientX; drag.time = now; if (still) wake();
-  });
-  const up = (e) => {
-    if (!drag) return; canvas.classList.remove("held");
-    const d = drag; drag = null;
-    if (d.moved < 7 && e.type === "pointerup") {
-      // a tap: turn that candle to the front, or open it if it is already there
-      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, q = new V3(); let best = -1, bd = 1e9;
-      items.forEach((c, i) => { c.root.getWorldPosition(q); q.y += c.spec.height * 0.4 * c.root.scale.x; const z = q.distanceTo(camera.position); q.project(camera); const dd = Math.hypot((q.x + 1) / 2 * v.w - x, (1 - q.y) / 2 * v.h - y) + z * 2; if (dd < bd && dd - z * 2 < v.w * 0.13) { bd = dd; best = i; } });
-      goal = Math.round(rot / step()) * step();
-      if (best === front) return onOpen(front);
-      if (best >= 0) { let k = best - front; const n = items.length; if (k > n / 2) k -= n; if (k < -n / 2) k += n; turn(k); }
-      return;
-    }
-    vel = performance.now() - d.time > 90 ? 0 : clamp(d.v, -7, 7); goal = Math.round(rot / step()) * step(); if (still) { rot = goal; vel = 0; wake(); }
-  };
-  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
-  return { set, turn };
 }
 
 // ---------- the story: shaped, coloured, packed ----------
@@ -465,7 +355,7 @@ function getStudio() {
       return c;
     },
     frame(c, yaw, aspect) {
-      const h = c.spec.height + (c.spec.floats ? 0.3 : 0), d = (6.7 + h * 1.15) / aspect;
+      const h = c.spec.height + (c.spec.floats ? 0.3 : 0), d = (6.7 + h * 1.15) / Math.min(1.1, aspect);
       const mid = h * 0.5 + (aspect < 1 ? 0.62 : 0.22); camera.aspect = aspect; camera.position.set(0, mid + d * 0.36, d * 0.93); camera.lookAt(0, mid, 0); camera.updateProjectionMatrix();
       c.group.rotation.y = yaw;
     },
@@ -474,7 +364,7 @@ function getStudio() {
 }
 function paint(cv) {
   const { art, color, ground, lit } = cv.dataset, st = getStudio();
-  const id = [art, color, ground, cv.width, lit].join();
+  const id = [art, color, ground, cv.width, cv.height, lit].join();
   const ctx = cv.getContext("2d");
   if (!pics.has(id)) {
     const c = st.pick(art, color, ground); st.frame(c, 0.45, cv.width / cv.height);
@@ -493,7 +383,7 @@ const live = new Map(); // canvas -> its own lit amount
 function mount(root) {
   root.querySelectorAll("canvas[data-art]").forEach((cv) => {
     if (cv.done) return; cv.done = true;
-    if (cv.dataset.size === "s") cv.width = cv.height = 220; else { cv.width = 480; cv.height = 576; }
+    const [w, h] = (cv.dataset.size || "480x576").split("x"); cv.width = +w; cv.height = +h;
     near.observe(cv);
     if (!cv.dataset.live || still) return;
     const card = cv.closest(".pc");
@@ -542,4 +432,4 @@ function whenNear(el, build) {
 }
 
 begin();
-export { hero, spotlight, thali, story, mount, closeUp, whenNear, still, touch };
+export { hero, story, mount, closeUp, whenNear, still, touch };

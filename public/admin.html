@@ -98,11 +98,11 @@
         <div class="g2">
           <div class="span2"><label for="s-heroStyle">Banner style</label>
             <select id="s-heroStyle" data-s="heroStyle">
-              <option value="festive">Festive: deep red room, lit by your candles</option>
-              <option value="plain">Plain: warm dark room, lit by your candles</option>
-              <option value="none">Hidden: no banner, the page starts with the candles</option>
+              <option value="festive">Slides: first one in a deep red room</option>
+              <option value="plain">Slides: first one in a warm brown room</option>
+              <option value="none">Hidden: no slides, the page starts with the candles</option>
             </select>
-            <p class="hint">The banner shows up to 7 candles from your products. An uploaded banner photo is shown instead of them. Remember to change the title and text below too.</p>
+            <p class="hint">The first slide uses the text below, with up to 7 of your candles or your banner photo. After it comes one slide for each category.</p>
           </div>
           <div><label for="s-heroEyebrow">Small line above the title</label><input id="s-heroEyebrow" data-s="heroEyebrow" maxlength="80"></div>
           <div><label for="s-heroTitle">Title</label><input id="s-heroTitle" data-s="heroTitle" maxlength="80"></div>
@@ -125,11 +125,15 @@
         <h3>Categories</h3>
         <label for="s-categories">One per line, in the order they show on the website</label>
         <textarea id="s-categories" rows="5"></textarea>
+        <h4>Category photos</h4>
+        <p class="muted small">Used for the banner slides, the category tiles and the top of each category page. Without one, a product photo or a drawn candle is shown. Wide photos with the candles in the middle work best.</p>
+        <div id="catShots"></div>
       </div>
       <div class="panel">
         <h3>Our story</h3>
         <label for="s-storyTitle">Title</label><input id="s-storyTitle" data-s="storyTitle" maxlength="100">
         <label for="s-storyText">Text (leave an empty line between paragraphs)</label><textarea id="s-storyText" data-s="storyText" rows="7" maxlength="900"></textarea>
+        <div id="storyShot"></div>
       </div>
       <div class="panel">
         <h3>Questions and answers</h3>

@@ -106,8 +106,12 @@ function clean(s) {
     heroStyle: ["festive", "plain", "none"].includes(st.heroStyle) ? st.heroStyle : "festive",
     storyTitle: S(st.storyTitle, 100),
     storyText: T(st.storyText, 900),
+    storyImage: IMG(st.storyImage),
     categories: [...new Set(arr(st.categories, 12).map((c) => S(c, 40)).filter(Boolean))],
   };
+  // one photo per category, for the banner slides and category tiles
+  const shots = st.categoryPhotos && typeof st.categoryPhotos === "object" ? st.categoryPhotos : {};
+  settings.categoryPhotos = Object.fromEntries(settings.categories.map((c) => [c, IMG(Object.hasOwn(shots, c) ? shots[c] : "")]).filter(([, u]) => u));
   const aid = ids();
   const announcements = arr(s.announcements, 10)
     .map((a) => ({ id: aid(a && a.id), text: S(a && a.text, 140), active: B(a && a.active) }))
@@ -283,7 +287,7 @@ async function handler(req, res) {
       if (!buf) return send(res, 404, "Not found", "text/plain");
       return send(res, 200, buf, TYPES["." + name.split(".").pop()], { "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable" });
     }
-    if (route === "/" || route === "/index.html") return serveFile(res, path.join(PUB, "index.html"), "no-cache");
+    if (route === "/" || route === "/index.html" || route === "/shop" || route === "/help" || /^\/p\/[^/]+$/.test(route)) return serveFile(res, path.join(PUB, "index.html"), "no-cache");
     if (route === "/admin" || route === "/admin/" || route === "/admin.html") return serveFile(res, path.join(PUB, "admin.html"), "no-store");
     const file = path.resolve(PUB, route.slice(1));
     if (!file.startsWith(PUB + path.sep)) return send(res, 404, "Not found", "text/plain");

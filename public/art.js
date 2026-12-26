@@ -25,7 +25,7 @@
   };
 
   // The colour of the wall behind each candle in the shop.
-  const GROUND = { pillar: "#1E0E0F" }; // every candle stands in the same dark corner
+  const GROUND = { pillar: "#2B1A15", floral: "#3A2915", jar: "#3A181B", flower: "#26302B", urli: "#3A2130", poker: "#2C2433", bubble: "#35301D", daisy: "#12282E" };
 
   window.RArt = {
     ground: (kind) => GROUND[kind] || GROUND.pillar,

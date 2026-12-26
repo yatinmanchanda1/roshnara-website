@@ -111,3 +111,7 @@ body.sorting,body.sorting *{cursor:grabbing!important;user-select:none}
 .toast.bad{background:var(--red)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:700px){.ahead{gap:4px 10px;padding-bottom:0}.ahead .logo{flex:1;font-size:19px;letter-spacing:.12em}.atabs{order:3;flex:1 0 100%;flex-wrap:nowrap}.atabs button{padding:0 10px}.aright .btn{padding:0 10px}}
+
+/* category and story photos */
+h4{margin:18px 0 2px;font-size:15px}
+.shot{padding:8px 0}.shot b{flex:1;min-width:120px;font-weight:500}.shot .th{background:#EEE9E5}

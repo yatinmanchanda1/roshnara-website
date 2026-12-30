@@ -27,12 +27,12 @@
     const c = cost(p);
     return wa(`Hello ${S.settings.brand}! I want to buy:\n\n${name}\nQuantity: ${n}\n${c ? `Price: ${n > 1 ? `${rs(c)} x ${n} = ` : ""}${rs(c * n)}` : "Please tell me the price."}\n${link}`);
   }
-  const LOGO = document.querySelector("#topWa svg").outerHTML;
+  const LOGO = document.querySelector("#topWa svg").outerHTML, MARK = document.querySelector("#top .mark").outerHTML;
   const buyWord = (p) => (p.soldOut ? "Ask when it is back" : p.price ? "Buy now" : "Ask the price");
 
   function picture(p, big) {
     const s = pics(p), load = big ? "" : 'loading="lazy" ';
-    return `<span class="pic ${s.off ? "" : "solo"} ${p.soldOut ? "out" : ""}">${s.off ? `<img ${load}src="${esc(s.off)}" alt="" width="1200" height="1600">` : ""}${s.on ? `<img ${load}class="lit" src="${esc(s.on)}" alt="${esc(p.name)}" width="1200" height="1600">` : ""}<i class="halo"></i></span>`;
+    return `<span class="pic ${s.off ? "" : "solo"} ${p.soldOut ? "out" : ""}">${s.off ? `<img ${load}src="${esc(s.off)}" alt="" width="1200" height="1600">` : ""}${s.on ? `<img ${load}class="lit" src="${esc(s.on)}" alt="${esc(p.name)}" width="1200" height="1600">` : ""}${s.on ? "" : MARK}<i class="halo"></i></span>`;
   }
   /** Splits a heading into words that rise one after another (shop.css, .rise). */
   const rise = (text) => String(text).trim().split(/\s+/).map((w, i) => `<span class="w"><span style="--i:${i}">${esc(w)}</span></span>`).join(" ");
@@ -81,14 +81,12 @@
     }
   }
   const FILMS = [["diwali", ["jar", "urli"]], ["gift", ["poker", "bubble"]]];
-  /** The first banner follows the opening as a section of its own: words on the cream page, then a lit doorway. The other one comes after the candles. */
+  /** Two full-screen banners. The first one comes before the candles, the other one after them. */
   function films() {
     const made = FILMS.map(([name, kinds], i) => {
       const b = S.settings.banners[i] || {}; if (!b.title) return "";
       const p = kinds.map((k) => products.find((x) => x.art === k)).find(Boolean);
       const video = `<video muted loop playsinline preload="none" poster="/img/b-${name}.webp" data-src="/film/${name}.mp4" aria-hidden="true" tabindex="-1"></video>`, link = `<a class="btn" href="${p ? url(p) : "/shop"}">${p ? "See " + esc(p.name) : "See the candles"}</a>`;
-      if (!i) return `<section class="door"><div class="intro"><h2 class="rise">${rise(b.title)}</h2><p>${esc(b.text)}</p>${link}</div>
-        <div class="arch"><img src="/img/b-${name}.webp" alt="" loading="lazy"><div class="frame">${video}</div></div></section>`;
       return `<section class="film ${name}"><div class="hold"><div class="frame">${video}</div>
         <div class="say"><h2 class="rise">${rise(b.title)}</h2><p>${esc(b.text)}</p>${link}</div></div></section>`;
     });
@@ -97,7 +95,7 @@
       const v = e.target; if (still.matches) return;
       if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src || (innerWidth < 760 ? "/film/tall.mp4" : "/film/daisies.mp4"); v.play().catch(() => {}); } else if (v.src) v.pause();
     }), { rootMargin: "200px 0px" });
-    document.querySelectorAll(".film video, .door video, .foot video").forEach((v) => io.observe(v));
+    document.querySelectorAll(".film video, .foot video").forEach((v) => io.observe(v));
   }
 
   // ---------- everything that moves with the scroll ----------
@@ -107,7 +105,7 @@
   document.querySelectorAll(".rise").forEach((h) => { h.innerHTML = rise(h.textContent); });
   function watch() {
     cards = [...document.querySelectorAll(".card")].map((c) => ({ c, pic: c.querySelector(".pic") }));
-    frames = [...document.querySelectorAll(".film, .arch")];
+    frames = [...document.querySelectorAll(".film")];
     heads = [...document.querySelectorAll(".rise, #foot")];
     ink = [...$("storyText").querySelectorAll("span")];
     steps = [...document.querySelectorAll(".order li")];
@@ -129,8 +127,8 @@
     // the light of a banner starts at its flames and spreads over the dark room
     for (const f of frames) {
       const r = f.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue;
-      const door = f.className.startsWith("arch"), k = calm ? 1 : clamp(door ? (vh * 0.78 - r.top) / (vh * 0.6) : (vh * 0.5 - r.top) / (vh * 0.87)), full = k > 0.72;
-      set(f, "--k", k * k * (3 - 2 * k)); f.classList.toggle("lit", k > 0); f.classList.toggle("full", k === 1); if (!door) { f.classList.toggle("ripe", full); f.querySelector(".rise").classList.toggle("in", full); }
+      const k = calm ? 1 : clamp((vh * 0.5 - r.top) / (vh * 0.87)), full = k > 0.72;
+      set(f, "--k", k * k * (3 - 2 * k)); f.classList.toggle("lit", k > 0); f.classList.toggle("full", k === 1); f.classList.toggle("ripe", full); f.querySelector(".rise").classList.toggle("in", full);
     }
     for (const h of heads) if (!h.closest(".film") && (calm || h.getBoundingClientRect().top < vh * 0.9)) h.classList.add("in");
     if (ink.length) {
@@ -218,6 +216,7 @@
 
   fetch("/api/store", { cache: "no-store" }).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((data) => {
     S = data; products = S.products.filter((p) => !p.hidden);
+    products.sort((a, b) => !pics(a).on - !pics(b).on); // no photo yet: shown with the logo, after the others
     fixed(); shop(); films(); show(location.pathname);
     document.documentElement.classList.add("up");
   }).catch(() => {

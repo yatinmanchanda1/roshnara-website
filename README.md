@@ -26,10 +26,10 @@ Nothing to install except Node.js (version 18 or newer).
 ## The admin page
 
 - **Products:** add a candle with its photo, name and price; put it on sale, mark it sold out, hide it,
-  duplicate, delete, or drag it to a new place. An empty price shows "Price on request".
+  mark it a best seller, duplicate, delete, or drag it to a new place. An empty price shows "Price on request".
   A second photo of the same candle before lighting is optional: with it, the candle lights up as people scroll.
 - **Shop details:** WhatsApp number, Instagram, city, the first line on the website, the words on the two
-  moving banners, the story, and the questions and answers.
+  moving banners, the red panel after the opening, and the questions and answers.
 
 Nothing changes on the website until you press **Save changes**. **Undo changes** goes back to the last save.
 
@@ -43,9 +43,9 @@ New addresses must be added in both `vercel.json` and `app.js`.
   (`film/daisies.mp4`). Phones get a tall set of the same three (`img/tall-*.webp`, `film/tall.mp4`).
   Each candle uncovers its own part of the lit picture as it catches.
 - The logo is a small drawing inside `index.html` and `admin.html` (class `mark`), and `favicon.svg`.
-- `public/shop.js`: the first banner (full screen, its light spreads out from the flames; the story on the cream page keeps it apart from the opening), the candles in their lit niches, the second banner, the candle pages and the WhatsApp message.
-- `public/img/glow/`: an unlit and a lit picture for each candle the shop started with, dark and empty at the top
-  because the arch cuts the top corners. They were made with
+- `public/shop.js`: the first banner (full screen, its light spreads out from the flames; the red panel with the opening flower keeps it apart from the opening), the candle cards, the second banner, the candle pages and the WhatsApp message.
+- `public/img/glow/`: an unlit and a lit picture for each candle the shop started with, dark and empty at the top.
+  They were made with
   Gemini and stand in until a real photo is uploaded in the admin.
 - `public/film/`: the opening film and the two banner films. They play only while on screen.
 

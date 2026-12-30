@@ -1,4 +1,4 @@
-// The shop: candles in lit niches, moving banners, a page for each candle,
+// The shop: the candle cards, moving banners, a page for each candle,
 // and "Buy now", which opens WhatsApp with the order typed out.
 "use strict";
 (function () {
@@ -36,14 +36,23 @@
   }
   /** Splits a heading into words that rise one after another (shop.css, .rise). */
   const rise = (text) => String(text).trim().split(/\s+/).map((w, i) => `<span class="w"><span style="--i:${i}">${esc(w)}</span></span>`).join(" ");
-  /** Every candle stands in a lit niche in the wall, with its name and price below. */
+  const tag = (p) => (p.soldOut ? "Sold out" : p.salePrice ? "On sale" : p.bestseller ? "Best seller" : "");
+  /** One panel: the photograph, the name, a line about it, and at the foot the price with its button. */
   const card = (p) => `<article class="card" data-id="${esc(p.id)}">
-      <a class="shot" href="${url(p)}" tabindex="-1" aria-hidden="true">${picture(p)}</a>
-      <div class="info"><h3><a href="${url(p)}">${esc(p.name)}</a></h3>
-        <p>${p.soldOut || p.pack ? `<span>${p.soldOut ? "Sold out" : esc(p.pack)}</span>` : ""}<b>${price(p)}</b></p>
-        <a class="buy" href="${esc(buyLink(p))}" target="_blank" rel="noopener">${buyWord(p)}</a></div></article>`;
-  /** Three or four side by side, whichever does not leave one alone at the end. A phone shows two, and with an odd number the first one large. */
-  const rows = (list) => `<div class="row ${list.length < 4 || list.length === 6 || list.length % 4 === 1 ? "by3" : ""} ${list.length % 2 ? "odd" : ""}">${list.map(card).join("")}</div>`;
+      <a class="shot" href="${url(p)}" tabindex="-1" aria-hidden="true">${picture(p)}${tag(p) ? `<span class="tag">${tag(p)}</span>` : ""}</a>
+      <h3><a href="${url(p)}">${esc(p.name)}</a></h3>
+      <p class="about">${esc(p.description)}</p>
+      <div class="end"><p class="cost"><b>${price(p)}</b><span>${esc(p.pack)}</span></p>
+        <a class="btn buy" href="${esc(buyLink(p))}" target="_blank" rel="noopener">${buyWord(p)}</a></div></article>`;
+  /** Fills the last empty places in the rows. */
+  const askCard = (left, odd) => `<article class="card many ${left ? "" : "no3"} ${odd ? "" : "no2"}" style="--span:${left || 1}">${MARK}<h3>Need many, for gifts or a function?</h3>
+      <p>Tell us how many and the date. We will tell you what is possible.</p>
+      <a class="btn" href="${esc(wa(`Hello ${S.settings.brand}! I need candles for gifts or a function.\n\nHow many: \nDate: \nCity: `))}" target="_blank" rel="noopener">Message us</a></article>`;
+  /** Three side by side, two on a phone. In the shop the last empty places are filled by the "need many" card; elsewhere an odd one leads, large. */
+  function rows(list, extra) {
+    const n = list.length, left = (3 - (n % 3)) % 3;
+    return `<div class="row ${n % 2 && !extra ? "odd" : ""}">${list.map(card).join("")}${extra && (left || n % 2) ? askCard(left, n % 2) : ""}</div>`;
+  }
 
   // ---------- the page ----------
   function fixed() {
@@ -57,10 +66,11 @@
     $("line").innerHTML = words.map((w) => `<span>${esc(w)}</span>`).join(" ");
     $("line").classList.toggle("long", words.join(" ").length > 26);
     window.RScene?.words([...$("line").children]);
-    $("storyTitle").textContent = st.storyTitle;
-    $("storyText").innerHTML = st.storyText.split(/\n\s*\n/).filter(Boolean).map((t) => `<p>${t.trim().split(/\s+/).map((w) => `<span>${esc(w)}</span>`).join(" ")}</p>`).join("");
-    $("storyPic").hidden = !st.storyImage; $("storyPic").innerHTML = st.storyImage ? `<img loading="lazy" src="${esc(st.storyImage)}" alt="">` : "";
-    $("story").hidden = !st.storyText;
+    $("bloom").innerHTML = MARK; $("handTitle").textContent = st.storyTitle; $("hand").hidden = !st.storyTitle;
+    $("handText").textContent = (/^[^\n]*?[.!?](?=\s|$)/.exec(st.storyText.trim()) || [st.storyText.trim().split("\n")[0]])[0]; $("handText").hidden = !$("handText").textContent; // only the first sentence: this is a picture, not a page to read
+    const p = products.find((x) => x.art === "jar" && !x.soldOut) || products.find((x) => pics(x).on);
+    $("stepPic").innerHTML = p ? `<img loading="lazy" src="${esc(pics(p).on || "")}" alt="">` : MARK;
+    $("stepSent").innerHTML = p ? `Hello ${esc(S.settings.brand)}! I want to buy:<br><b>${esc(p.name)}</b><br>Quantity: 1${cost(p) ? `<br>Price: ${rs(cost(p))}` : ""}` : `Hello ${esc(S.settings.brand)}!`;
     $("faq").innerHTML = S.faq.map((f, i) => `<div class="qa ${i ? "" : "told"}"><h3><button type="button" id="q${i}" aria-expanded="${!i}" aria-controls="a${i}"><span>${esc(f.q)}</span><i aria-hidden="true"></i></button></h3>
       <div class="ans" id="a${i}" role="region" aria-labelledby="q${i}" ${i ? "inert" : ""}><div><p>${esc(f.a)}</p></div></div></div>`).join("");
     $("ask").hidden = !S.faq.length;
@@ -70,7 +80,7 @@
     if (cat && !used.includes(cat)) cat = "";
     $("cats").innerHTML = used.length > 1 ? ["", ...used].map((c) => `<button type="button" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c || "All")}</button>`).join("") : "";
     const list = products.filter((p) => !cat || p.category === cat);
-    $("rows").innerHTML = list.length ? rows(list) : `<p class="none">New candles are being poured. Message us on WhatsApp to ask what is ready.</p>`;
+    $("rows").innerHTML = list.length ? rows(list, true) : `<p class="none">New candles are being poured. Message us on WhatsApp to ask what is ready.</p>`;
     watch();
   }
   /** One question open at a time: opening one folds the other away. */
@@ -101,14 +111,12 @@
   // ---------- everything that moves with the scroll ----------
   // The candles light left to right as they climb the screen, like in the first scene. The scroll
   // itself is never touched, things only answer to where they are on the screen.
-  let cards = [], frames = [], heads = [], ink = [], steps = [], asks = [], queued = false;
+  let cards = [], frames = [], heads = [], asks = [], queued = false;
   document.querySelectorAll(".rise").forEach((h) => { h.innerHTML = rise(h.textContent); });
   function watch() {
-    cards = [...document.querySelectorAll(".card")].map((c) => ({ c, pic: c.querySelector(".pic") }));
+    cards = [...document.querySelectorAll(".card, .steps li")];
     frames = [...document.querySelectorAll(".film")];
     heads = [...document.querySelectorAll(".rise, #foot")];
-    ink = [...$("storyText").querySelectorAll("span")];
-    steps = [...document.querySelectorAll(".order li")];
     asks = [...$("faq").children];
     light();
   }
@@ -116,14 +124,15 @@
   function light() {
     queued = false;
     const vh = innerHeight, calm = still.matches;
-    // each candle lights by its own place on the screen, the left ones a little before the right ones
-    for (const { c, pic } of cards) {
-      const r = pic.getBoundingClientRect(); if (!r.width || r.bottom < -vh || r.top > vh * 2) continue;
-      const along = clamp(r.left / innerWidth);
-      c.classList.toggle("on", calm || r.top < vh * (0.68 - 0.24 * along));
-      if (calm || r.top < vh * (0.96 - 0.16 * along)) c.classList.add("seen");
-      if (!calm && r.bottom > 0 && r.top < vh) set(pic, "--y", 1 - 2 * clamp((vh - r.top) / (vh + r.height)));
+    // cards and steps come up a whole row at a time, always level: they grow to full size, then the candles light.
+    // Measured where they will stand, not where the movement has them now.
+    for (const c of cards) {
+      const home = c.offsetParent; if (!home) continue;
+      const top = home.getBoundingClientRect().top + c.offsetTop; if (top > vh * 1.5 || top + c.offsetHeight < -vh) continue;
+      const go = calm ? 1 : clamp((vh * 1.02 - top) / (vh * 0.5));
+      set(c, "--go", 1 - (1 - go) * (1 - go)); c.classList.toggle("on", calm || top < vh * 0.62);
     }
+    if (!$("hand").hidden) { const r = $("hand").getBoundingClientRect(); if (r.top < vh * 1.2 && r.bottom > -vh) set($("leaf"), "--go", calm ? 1 : clamp((vh * 0.92 - r.top) / (vh * 0.8))); }
     // the light of a banner starts at its flames and spreads over the dark room
     for (const f of frames) {
       const r = f.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue;
@@ -131,11 +140,6 @@
       set(f, "--k", k * k * (3 - 2 * k)); f.classList.toggle("lit", k > 0); f.classList.toggle("full", k === 1); f.classList.toggle("ripe", full); f.querySelector(".rise").classList.toggle("in", full);
     }
     for (const h of heads) if (!h.closest(".film") && (calm || h.getBoundingClientRect().top < vh * 0.9)) h.classList.add("in");
-    if (ink.length) {
-      const r = $("storyText").getBoundingClientRect();
-      if (r.top < vh && r.bottom > -vh) { const n = calm ? 1 : clamp((vh * 0.82 - r.top) / (r.height + vh * 0.3)); ink.forEach((w, i) => w.classList.toggle("ink", i < n * ink.length)); }
-    }
-    steps.forEach((li, i) => { const r = li.getBoundingClientRect(); if (r.top < vh * 1.2) set(li, "--s", calm ? 1 : clamp((vh * 0.92 - r.top) / (vh * 0.3) - (innerWidth < 760 ? 0 : i * 0.45))); });
     asks.forEach((q, i) => { if (calm || q.getBoundingClientRect().top < vh * 0.9) q.classList.add("in"); });
     // the last scene is dark until you reach it, then the light spreads over the water
     { const f = $("foot"), r = f.getBoundingClientRect(); if (r.top < vh) { const k = calm ? 1 : clamp((vh * 0.72 - r.top) / (r.height - vh * 0.34)); set(f, "--k", k * k * (3 - 2 * k)); f.classList.toggle("lit", k > 0); f.classList.toggle("full", k === 1); } }

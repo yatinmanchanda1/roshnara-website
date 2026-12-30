@@ -93,6 +93,7 @@
   function chips(p) {
     const c = [`<span class="price">${p.price ? (p.salePrice && p.salePrice < p.price ? `<s>${rs(p.price)}</s> ${rs(p.salePrice)}` : rs(p.price)) : "Price on request"}</span>`];
     if (!picOf(p)) c.push(`<span class="chip red">Needs a photo</span>`);
+    if (p.bestseller) c.push(`<span class="chip">Best seller</span>`);
     if (p.soldOut) c.push(`<span class="chip">Sold out</span>`);
     if (p.hidden) c.push(`<span class="chip">Hidden</span>`);
     return c.join("");
@@ -125,6 +126,7 @@
             <div class="span2"><label for="description-${p.id}">Description</label><textarea id="description-${p.id}" data-p="${esc(p.id)}" data-k="description" rows="3" maxlength="500">${esc(p.description)}</textarea></div>
           </div>
           <div class="checks">
+            <label><input type="checkbox" data-p="${esc(p.id)}" data-k="bestseller" ${p.bestseller ? "checked" : ""}> Best seller</label>
             <label><input type="checkbox" data-p="${esc(p.id)}" data-k="soldOut" ${p.soldOut ? "checked" : ""}> Sold out</label>
             <label><input type="checkbox" data-p="${esc(p.id)}" data-k="hidden" ${p.hidden ? "checked" : ""}> Hide from website</label>
           </div>
@@ -236,21 +238,9 @@
     $("banList").innerHTML = BANS.map(([k, name], i) => { const b = draft.settings.banners[i]; return `<div class="ban"><img src="/img/b-${k}.webp" alt="${name}"><div>
       <label for="bt-${i}">Title</label><input id="bt-${i}" data-b="${i}" data-k="title" value="${esc(b.title)}" maxlength="60">
       <label for="bx-${i}">Line below</label><input id="bx-${i}" data-b="${i}" data-k="text" value="${esc(b.text)}" maxlength="160"></div></div>`; }).join("");
-    renderStory(); renderFaq();
+    renderFaq();
   }
   $("banList").addEventListener("input", (e) => { const t = e.target; if (t.dataset.b === undefined) return; draft.settings.banners[+t.dataset.b][t.dataset.k] = t.value; mark(); });
-  function renderStory() {
-    const src = draft.settings.storyImage;
-    $("storyShot").innerHTML = `<div class="imgrow shot">${src ? `<span class="th">${img(src)}</span>` : ""}<b>Story photo (optional)</b>
-      <label class="btn line sm" for="storyFile">${src ? "Change photo" : "Upload photo"}</label><input id="storyFile" class="sr" type="file" accept="image/jpeg,image/png,image/webp">
-      ${src ? `<button class="btn line sm" type="button" id="storyNo">Remove</button>` : ""}</div>`;
-  }
-  $("storyShot").addEventListener("change", async (e) => {
-    if (!e.target.files?.[0]) return;
-    try { toast("Uploading photo…"); draft.settings.storyImage = await upload(e.target.files[0], 1800); renderStory(); mark(); toast("Photo added. Press Save changes to put it on the website."); }
-    catch (err) { if (err.message !== "401") toast(err.message, true); }
-  });
-  $("storyShot").addEventListener("click", (e) => { if (e.target.id === "storyNo") { draft.settings.storyImage = ""; renderStory(); mark(); } });
   document.querySelectorAll("[data-s]").forEach((el) => el.addEventListener("input", () => {
     let v = el.value;
     if (el.dataset.s === "whatsapp") { v = v.replace(/\D/g, ""); el.value = v; }

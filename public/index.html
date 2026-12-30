@@ -31,7 +31,6 @@
   </nav>
 </header>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="niche" clipPathUnits="objectBoundingBox"><path d="M0 1V.3C0 .185 .13 .15 .27 .105C.385 .068 .465 .045 .5 0C.535 .045 .615 .068 .73 .105C.87 .15 1 .185 1 .3V1Z"/></clipPath></svg>
 <main id="main">
   <div id="home">
     <section class="scene" id="scene" aria-label="Five floating candles, lit one by one as you scroll">
@@ -47,10 +46,10 @@
       </div>
     </section>
 
-    <section class="story" id="story">
-      <h2 id="storyTitle"></h2>
-      <div id="storyText"></div>
-      <figure id="storyPic" hidden></figure>
+    <!-- the flower from the logo opens petal by petal as this panel comes up -->
+    <section class="hand" id="hand">
+      <div class="leaf" id="leaf"><div class="bloom" id="bloom" aria-hidden="true"></div>
+        <h2 id="handTitle"></h2><p id="handText"></p><a class="btn" href="/shop">See the candles</a></div>
     </section>
 
     <div class="first" id="first"></div>
@@ -70,11 +69,11 @@
   <section class="shop more" id="more" hidden><div class="head"><h2 class="rise">You may also like</h2></div><div id="moreRows"></div></section>
 
   <section class="order" id="order">
-    <h2 class="rise">Order in one message</h2>
-    <ol>
-      <li><b>Pick your candle</b><p>Open it to see the price and what comes in the pack.</p></li>
-      <li><b>Press Buy now</b><p>WhatsApp opens with your order written for you. Press send.</p></li>
-      <li><b>We reply to you</b><p>You get the total, with delivery to your city, on WhatsApp.</p></li>
+    <div class="head"><h2 class="rise">Order in one message</h2></div>
+    <ol class="steps">
+      <li><div class="show" id="stepPic" aria-hidden="true"></div><b>Pick your candle</b><p>Open it to see the price and what comes in the pack.</p></li>
+      <li><div class="show chat" aria-hidden="true"><p class="sent" id="stepSent"></p></div><b>Press Buy now</b><p>WhatsApp opens with your order written for you. Press send.</p></li>
+      <li><div class="show chat" aria-hidden="true"><p class="sent">Sent. My city is Delhi.</p><p class="got">Thank you! Here is your total, with delivery to Delhi.</p></div><b>We reply to you</b><p>You get the total, with delivery to your city, on WhatsApp.</p></li>
     </ol>
     <div class="ask" id="ask"><h2 class="rise">Before you order</h2><div class="faq" id="faq"></div></div>
   </section>

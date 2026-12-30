@@ -81,21 +81,23 @@
     }
   }
   const FILMS = [["diwali", ["jar", "urli"]], ["gift", ["poker", "bubble"]]];
-  /** The first banner opens the page, right after the water. The other one comes after the candles. */
+  /** The first banner follows the opening as a section of its own: words on the cream page, then a lit doorway. The other one comes after the candles. */
   function films() {
     const made = FILMS.map(([name, kinds], i) => {
       const b = S.settings.banners[i] || {}; if (!b.title) return "";
       const p = kinds.map((k) => products.find((x) => x.art === k)).find(Boolean);
-      return `<section class="film ${name}"><div class="hold"><div class="frame">
-        <video muted loop playsinline preload="none" poster="/img/b-${name}.webp" data-src="/film/${name}.mp4" aria-hidden="true" tabindex="-1"></video></div>
-        <div class="say"><h2 class="rise">${rise(b.title)}</h2><p>${esc(b.text)}</p><a class="btn" href="${p ? url(p) : "/shop"}">${p ? "See " + esc(p.name) : "See the candles"}</a></div></div></section>`;
+      const video = `<video muted loop playsinline preload="none" poster="/img/b-${name}.webp" data-src="/film/${name}.mp4" aria-hidden="true" tabindex="-1"></video>`, link = `<a class="btn" href="${p ? url(p) : "/shop"}">${p ? "See " + esc(p.name) : "See the candles"}</a>`;
+      if (!i) return `<section class="door"><div class="intro"><h2 class="rise">${rise(b.title)}</h2><p>${esc(b.text)}</p>${link}</div>
+        <div class="arch"><img src="/img/b-${name}.webp" alt="" loading="lazy"><div class="frame">${video}</div></div></section>`;
+      return `<section class="film ${name}"><div class="hold"><div class="frame">${video}</div>
+        <div class="say"><h2 class="rise">${rise(b.title)}</h2><p>${esc(b.text)}</p>${link}</div></div></section>`;
     });
     $("first").innerHTML = made[0]; $("films").innerHTML = made.slice(1).join("");
     const io = new IntersectionObserver((es) => es.forEach((e) => {
       const v = e.target; if (still.matches) return;
       if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src || (innerWidth < 760 ? "/film/tall.mp4" : "/film/daisies.mp4"); v.play().catch(() => {}); } else if (v.src) v.pause();
     }), { rootMargin: "200px 0px" });
-    document.querySelectorAll(".film video, .foot video").forEach((v) => io.observe(v));
+    document.querySelectorAll(".film video, .door video, .foot video").forEach((v) => io.observe(v));
   }
 
   // ---------- everything that moves with the scroll ----------
@@ -105,7 +107,7 @@
   document.querySelectorAll(".rise").forEach((h) => { h.innerHTML = rise(h.textContent); });
   function watch() {
     cards = [...document.querySelectorAll(".card")].map((c) => ({ c, pic: c.querySelector(".pic") }));
-    frames = [...document.querySelectorAll(".film")];
+    frames = [...document.querySelectorAll(".film, .arch")];
     heads = [...document.querySelectorAll(".rise, #foot")];
     ink = [...$("storyText").querySelectorAll("span")];
     steps = [...document.querySelectorAll(".order li")];
@@ -124,11 +126,11 @@
       if (calm || r.top < vh * (0.96 - 0.16 * along)) c.classList.add("seen");
       if (!calm && r.bottom > 0 && r.top < vh) set(pic, "--y", 1 - 2 * clamp((vh - r.top) / (vh + r.height)));
     }
-    // the light of a banner starts at its flames. The first one spreads over the water, the second over a dark room
+    // the light of a banner starts at its flames and spreads over the dark room
     for (const f of frames) {
       const r = f.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue;
-      const lead = f.parentElement.id === "first" ? 0 : 0.5, k = calm ? 1 : clamp((vh * lead - r.top) / (vh * (0.62 + lead * 0.5))), full = k > 0.72;
-      set(f, "--k", k * k * (3 - 2 * k)); f.classList.toggle("lit", k > 0); f.classList.toggle("full", k === 1); f.classList.toggle("ripe", full); f.querySelector(".rise").classList.toggle("in", full);
+      const door = f.className.startsWith("arch"), k = calm ? 1 : clamp(door ? (vh * 0.78 - r.top) / (vh * 0.6) : (vh * 0.5 - r.top) / (vh * 0.87)), full = k > 0.72;
+      set(f, "--k", k * k * (3 - 2 * k)); f.classList.toggle("lit", k > 0); f.classList.toggle("full", k === 1); if (!door) { f.classList.toggle("ripe", full); f.querySelector(".rise").classList.toggle("in", full); }
     }
     for (const h of heads) if (!h.closest(".film") && (calm || h.getBoundingClientRect().top < vh * 0.9)) h.classList.add("in");
     if (ink.length) {
@@ -139,8 +141,8 @@
     asks.forEach((q, i) => { if (calm || q.getBoundingClientRect().top < vh * 0.9) q.classList.add("in"); });
     // the last scene is dark until you reach it, then the light spreads over the water
     { const f = $("foot"), r = f.getBoundingClientRect(); if (r.top < vh) { const k = calm ? 1 : clamp((vh * 0.72 - r.top) / (r.height - vh * 0.34)); set(f, "--k", k * k * (3 - 2 * k)); f.classList.toggle("lit", k > 0); f.classList.toggle("full", k === 1); } }
-    // the menu lies clear over the water and the first banner, and steps aside only further down
-    const y = scrollY, top = $("top"), home = !$("home").hidden, next = home ? $("candles").getBoundingClientRect().top : 0, past = home ? $("scene").offsetHeight - vh * 1.9 : 120;
+    // the menu lies clear over the water, and steps aside only further down
+    const y = scrollY, top = $("top"), home = !$("home").hidden, next = home ? $("scene").getBoundingClientRect().bottom : 0, past = home ? $("scene").offsetHeight - vh * 0.9 : 120;
     top.classList.toggle("over", home && next > top.offsetHeight * 0.6);
     if (Math.abs(y - light.y) > 6) { top.classList.toggle("away", y > light.y && y > past); light.y = y; }
   }

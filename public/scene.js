@@ -135,7 +135,7 @@ void main(){
   function tick(t) {
     raf = 0; if (!seen || !ready || !W || !H) return; // no size while a candle's own page is open
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
-    const r = root.getBoundingClientRect(), run = r.height - innerHeight * 2; // over the last screen the light of the first banner spreads over the water
+    const r = root.getBoundingClientRect(), run = r.height - innerHeight; // then the water scrolls away, still lit
     root.style.setProperty("--c", still.matches ? 0 : clamp((-r.top - run) / innerHeight).toFixed(4));
     p = still.matches ? 1 : run > 0 ? clamp(-r.top / run) : 1;
     for (let i = 0; i < N; i++) {

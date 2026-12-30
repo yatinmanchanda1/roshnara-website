@@ -45,7 +45,7 @@ New addresses must be added in both `vercel.json` and `app.js`.
 - The logo is a small drawing inside `index.html` and `admin.html` (class `mark`), and `favicon.svg`.
 - `public/shop.js`: the first banner (its light spreads out from the flames), the candles in their lit niches, the second banner, the candle pages and the WhatsApp message.
 - `public/img/glow/`: an unlit and a lit picture for each candle the shop started with, dark and empty at the top
-  because the name lies there. They were made with
+  because the arch cuts the top corners. They were made with
   Gemini and stand in until a real photo is uploaded in the admin.
 - `public/film/`: the opening film and the two banner films. They play only while on screen.
 

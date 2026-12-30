@@ -11,8 +11,8 @@
     "heroButton": "Shop now",
     "heroImage": "",
     "heroStyle": "festive",
-    "storyTitle": "Hand crafted candles from Faridabad",
-    "storyText": "Every Roshnara candle is shaped, coloured and packed by hand. Floral tea lights for the Diwali doorstep, Laxmi Ganesh jars for the pooja thali, diya urlis, bubble candles and gift candles for the people you love.\n\nWe make in small batches, so the glow you bring home has a person behind it. Message us on WhatsApp or Instagram and we will help you pick the right candle for your moment.",
+    "storyTitle": "Made by hand in Faridabad",
+    "storyText": "Every candle here is shaped, coloured and packed by hand, a few at a time.\n\nTell us what you are celebrating, and we will help you choose.",
     "categories": ["Tea lights", "Jar candles", "Diyas & urlis", "Gift candles", "Floating candles"]
   },
   "announcements": [
@@ -41,10 +41,10 @@
     { "id": "floating-red-daisies", "name": "Scented Floating Red Daisies", "category": "Floating candles", "pack": "Floats in water", "description": "Scented red daisy candles that float in a bowl of water.", "price": 0, "salePrice": 0, "badge": "NEW", "soldOut": false, "bestseller": false, "hidden": false, "image": "", "art": "daisy", "color": "#E0384A" }
   ],
   "faq": [
-    { "q": "How do I place an order?", "a": "Add candles to your bag and press Order on WhatsApp. Your order is typed out for you. You can also message us on WhatsApp at 98733 42241 or on Instagram @roshnara.by.sn. We will confirm the total and delivery with you." },
+    { "q": "How do I place an order?", "a": "Open a candle and press Buy now. WhatsApp opens with your order typed out. You can also message us on WhatsApp at 98733 42241 or on Instagram @roshnara.by.sn. We will confirm the total and delivery with you." },
     { "q": "Are your candles handmade?", "a": "Yes. Every Roshnara candle is hand crafted in Faridabad." },
     { "q": "Do you deliver outside Faridabad?", "a": "Message us with your city and we will tell you the delivery charge and how long it takes." },
     { "q": "Can I order a larger quantity for gifts or a function?", "a": "Message us with how many you need and the date, and we will tell you what is possible." },
-    { "q": "What does \"Price on request\" mean?", "a": "Some candles depend on size or quantity. Add them to your bag or message us, and we will share the price." }
+    { "q": "What does \"Price on request\" mean?", "a": "Some candles depend on size or quantity. Press Ask the price and we will share it on WhatsApp." }
   ]
 }

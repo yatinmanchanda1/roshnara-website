@@ -79,6 +79,18 @@ const T = (v, max = 600) => (typeof v === "string" ? v.replace(/[\u0000-\u0009\u
 const N = (v, max = 1e7) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
 const B = (v) => v === true;
 const IMG = (v) => (typeof v === "string" && /^\/uploads\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(v) ? v : "");
+// The words on the moving banners, used until the owner writes their own. The third one is kept but
+// not shown: its floating daisies are the opening of the front page now.
+const BANNERS = [
+  { title: "For pooja and Diwali", text: "Laxmi Ganesh jars and diya urlis, poured and finished by hand." },
+  { title: "A gift that glows", text: "Bubble candles, and a glass candle with two red hearts." },
+  { title: "For a bowl of water", text: "Scented red daisies that float and glow." },
+];
+// The shop has no bag any more. Answers saved before that still mention it, so they are read as the new ones.
+const OLD_ANSWERS = [
+  [/^Add candles to your bag and press Order on WhatsApp\. Your order is typed out for you\./, "Open a candle and press Buy now. WhatsApp opens with your order typed out."],
+  [/Add them to your bag or message us, and we will share the price\./, "Press Ask the price and we will share it on WhatsApp."],
+];
 const arr = (a, n) => (Array.isArray(a) ? a.slice(0, n) : []);
 function ids() {
   const seen = new Set();
@@ -95,7 +107,7 @@ function clean(s) {
   const settings = {
     brand: S(st.brand, 60) || "Roshnara",
     tagline: S(st.tagline, 140),
-    whatsapp: S(st.whatsapp, 20).replace(/\D/g, ""),
+    whatsapp: S(st.whatsapp, 20).replace(/\D/g, "").replace(/^0?(\d{10})$/, "91$1"), // WhatsApp links need the 91
     instagram: S(st.instagram, 60).replace(/[^\w.]/g, ""),
     city: S(st.city, 80),
     heroEyebrow: S(st.heroEyebrow, 80),
@@ -107,6 +119,7 @@ function clean(s) {
     storyTitle: S(st.storyTitle, 100),
     storyText: T(st.storyText, 900),
     storyImage: IMG(st.storyImage),
+    banners: BANNERS.map((b, i) => { const x = Array.isArray(st.banners) && st.banners[i]; return x ? { title: S(x.title, 60), text: S(x.text, 160) } : b; }),
     categories: [...new Set(arr(st.categories, 12).map((c) => S(c, 40)).filter(Boolean))],
   };
   // one photo per category, for the banner slides and category tiles
@@ -142,8 +155,9 @@ function clean(s) {
         soldOut: B(x.soldOut),
         bestseller: B(x.bestseller),
         hidden: B(x.hidden),
-        image: IMG(x.image),
-        art: ARTS.includes(x.art) ? x.art : "pillar",
+        image: IMG(x.image), // the candle burning
+        imageOff: IMG(x.image) ? IMG(x.imageOff) : "", // the same photo before lighting, if there is one
+        art: x.art === "" || ARTS.includes(x.art) ? x.art : "pillar", // the shop's own picture, when no photo is uploaded
         color: typeof x.color === "string" && /^#[0-9a-fA-F]{6}$/.test(x.color) ? x.color : "#FFF6E4",
       };
     })
@@ -164,12 +178,12 @@ function clean(s) {
       };
     })
     .filter((c) => c.code && c.value && !codes.has(c.code) && codes.add(c.code));
-  const faq = arr(s.faq, 20).map((f) => ({ q: S(f && f.q, 160), a: T(f && f.a, 700) })).filter((f) => f.q && f.a);
+  const faq = arr(s.faq, 20).map((f) => ({ q: S(f && f.q, 160), a: OLD_ANSWERS.reduce((t, [was, now]) => t.replace(was, now), T(f && f.a, 700)) })).filter((f) => f.q && f.a);
   return { settings, announcements, popup, coupons, products, faq, updatedAt: new Date().toISOString() };
 }
 
 // ---------- helpers ----------
-const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp4": "video/mp4", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8" };
 const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 function send(res, code, body, type = "application/json", extra = {}) {
   res.writeHead(code, { "Content-Type": type, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Content-Security-Policy": CSP, ...extra });
@@ -196,9 +210,16 @@ function imageType(buf) {
   if (buf.slice(0, 4).toString() === "RIFF" && buf.slice(8, 12).toString() === "WEBP") return "webp";
   return null;
 }
-async function serveFile(res, file, cache) {
+async function serveFile(res, file, cache, range) {
   try {
     const data = await fsp.readFile(file);
+    // iPhones ask for films in pieces and will not play one without this
+    const m = /^bytes=(\d*)-(\d*)$/.exec(range || "");
+    if (m && (m[1] || m[2])) {
+      const from = m[1] ? Number(m[1]) : Math.max(0, data.length - Number(m[2])), to = m[1] && m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
+      if (from > to) return send(res, 416, "", "text/plain", { "Content-Range": `bytes */${data.length}` });
+      return send(res, 206, data.subarray(from, to + 1), TYPES[path.extname(file).toLowerCase()] || "application/octet-stream", { "Cache-Control": cache, "Accept-Ranges": "bytes", "Content-Range": `bytes ${from}-${to}/${data.length}` });
+    }
     send(res, 200, data, TYPES[path.extname(file).toLowerCase()] || "application/octet-stream", { "Cache-Control": cache });
   } catch { send(res, 404, "Not found", "text/plain; charset=utf-8"); }
 }
@@ -213,18 +234,6 @@ async function api(req, res, route) {
     const store = clean(await storage.getStore());
     if (!isAdmin(req)) delete store.coupons; // customers have to know a code, they cannot list them
     return json(res, 200, store);
-  }
-  // A customer typed an offer code in the bag. The shop only learns about the code that was typed.
-  if (route === "/api/offer" && req.method === "POST") {
-    let body; try { body = await readBody(req, 1024); } catch { return json(res, 400, { error: "Bad request." }); }
-    const code = S(body.code, 30).toUpperCase(), store = clean(await storage.getStore());
-    const c = store.coupons.find((x) => x.code === code);
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD in India
-    if (c && c.active && (!c.ends || c.ends >= today)) return json(res, 200, { ok: true, code, kind: c.kind, value: c.value, min: c.min });
-    if (c) return json(res, 200, { ok: false, reason: c.active ? "ended" : "off" });
-    // a pop-up code without a discount set up: pass it on, the shop applies it by hand
-    if (code && store.popup.active && store.popup.code === code) return json(res, 200, { ok: true, code, kind: "manual", value: 0, min: 0 });
-    return json(res, 200, { ok: false, reason: "unknown" });
   }
   if (route === "/api/me" && req.method === "GET") return json(res, 200, { admin: isAdmin(req), passwordSet: !!adminSecret(), canSave: storage.canSave });
 
@@ -291,7 +300,7 @@ async function handler(req, res) {
     if (route === "/admin" || route === "/admin/" || route === "/admin.html") return serveFile(res, path.join(PUB, "admin.html"), "no-store");
     const file = path.resolve(PUB, route.slice(1));
     if (!file.startsWith(PUB + path.sep)) return send(res, 404, "Not found", "text/plain");
-    return serveFile(res, file, "no-cache");
+    return serveFile(res, file, /^\/(img|film)\//.test(route) ? "public, max-age=86400" : "no-cache", req.headers.range);
   } catch (e) {
     console.error(e);
     if (!res.headersSent) json(res, 500, { error: e.message && e.message.startsWith("Database error") ? "The database did not answer. Please try again." : "Something went wrong." });

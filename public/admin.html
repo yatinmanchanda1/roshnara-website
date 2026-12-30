@@ -8,18 +8,17 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..700&family=Tenor+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/admin.css">
-<script src="/art.js" defer></script>
 <script src="/admin.js" defer></script>
 </head>
 <body>
 
 <section class="login" id="login" hidden>
   <form class="lcard" id="loginForm">
-    <b class="logo">ROSHNARA</b>
+    <div class="logo"><svg class="mark" viewBox="-28 -43 56 71" aria-hidden="true"><g style="--n:1"><path class="pt" transform="rotate(30)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:2"><path class="pt" transform="rotate(60)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:3"><path class="pt" transform="rotate(90)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:4"><path class="pt" transform="rotate(120)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:5"><path class="pt" transform="rotate(150)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:6"><path class="pt" transform="rotate(180)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:7"><path class="pt" transform="rotate(210)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:8"><path class="pt" transform="rotate(240)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:9"><path class="pt" transform="rotate(270)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:10"><path class="pt" transform="rotate(300)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:11"><path class="pt" transform="rotate(330)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:13"><path class="fl" d="M0 -8.2C8.6 -11.4 8.2 -21.5 4 -29C1.9 -32.8 .5 -36.6 0 -42C-.5 -36.6 -1.9 -32.8 -4 -29C-8.2 -21.5 -8.6 -11.4 0 -8.2Z"/></g></svg><b>Roshnara</b></div>
     <h1>Admin login</h1>
-    <p class="muted">Update products, prices and offers on the website.</p>
+    <p class="muted">Add candles, change prices and edit the website.</p>
     <label for="pw">Password</label>
     <input id="pw" type="password" autocomplete="current-password" required>
     <p class="err" id="loginErr" role="alert"></p>
@@ -30,11 +29,10 @@
 
 <div class="app" id="app" hidden>
   <header class="ahead">
-    <b class="logo">ROSHNARA <span>admin</span></b>
+    <div class="logo"><svg class="mark" viewBox="-28 -43 56 71" aria-hidden="true"><g style="--n:1"><path class="pt" transform="rotate(30)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:2"><path class="pt" transform="rotate(60)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:3"><path class="pt" transform="rotate(90)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:4"><path class="pt" transform="rotate(120)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:5"><path class="pt" transform="rotate(150)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:6"><path class="pt" transform="rotate(180)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:7"><path class="pt" transform="rotate(210)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:8"><path class="pt" transform="rotate(240)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:9"><path class="pt" transform="rotate(270)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:10"><path class="pt" transform="rotate(300)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:11"><path class="pt" transform="rotate(330)" d="M0 -8.2C6.7 -16.1 6.7 -26.4 0 -27C-6.7 -26.4 -6.7 -16.1 0 -8.2Z"/></g><g style="--n:13"><path class="fl" d="M0 -8.2C8.6 -11.4 8.2 -21.5 4 -29C1.9 -32.8 .5 -36.6 0 -42C-.5 -36.6 -1.9 -32.8 -4 -29C-8.2 -21.5 -8.6 -11.4 0 -8.2Z"/></g></svg><b>Roshnara</b><span>admin</span></div>
     <nav class="atabs" role="tablist" aria-label="Sections">
       <button role="tab" type="button" data-tab="products" aria-selected="true">Products</button>
-      <button role="tab" type="button" data-tab="offers" aria-selected="false">Offers</button>
-      <button role="tab" type="button" data-tab="site" aria-selected="false">Website text</button>
+      <button role="tab" type="button" data-tab="site" aria-selected="false">Shop details</button>
     </nav>
     <div class="aright">
       <a class="btn line sm" href="/" target="_blank" rel="noopener">View website</a>
@@ -45,89 +43,32 @@
   <main class="amain">
     <section id="tab-products" class="tab">
       <div class="thead">
-        <div><h2>Products</h2><p class="muted">Change a price, mark a candle sold out or on sale, add photos. Price 0 shows "Price on request".</p></div>
-        <div class="trow"><label for="filter" class="sr">Find a product</label><input id="filter" type="search" placeholder="Find a product"><button class="btn" type="button" id="addProduct">+ Add product</button></div>
+        <h2>Products</h2>
+        <div class="trow"><label for="filter" class="sr">Find a product</label><input id="filter" type="search" placeholder="Find a product"><button class="btn" type="button" id="addProduct">Add product</button></div>
       </div>
       <div id="plist" class="plist"></div>
     </section>
 
-    <section id="tab-offers" class="tab" hidden>
-      <div class="thead"><div><h2>Offers</h2><p class="muted">Offer codes, sales, the bar at the top of the shop and the welcome pop-up.</p></div></div>
-      <div class="panel">
-        <h3>Offer codes</h3>
-        <p class="muted">A customer types the code in their bag and the discount comes off. The code and the new total are in their WhatsApp message.</p>
-        <div id="couponList" class="coupons"></div>
-        <button class="btn sm" type="button" id="addCoupon">+ Add offer code</button>
-      </div>
-      <div class="panel">
-        <h3>Put candles on sale</h3>
-        <p class="muted">Cuts the price of many candles at once. The website shows the old price crossed out. For one candle, open it under Products.</p>
-        <div class="salebar">
-          <div><label for="saleCat">Which candles</label><select id="saleCat"></select></div>
-          <div><label for="salePct">Percent off</label><input id="salePct" type="number" min="1" max="90" step="1" inputmode="numeric" placeholder="20"></div>
-          <button class="btn" type="button" id="saleGo">Put on sale</button>
-          <button class="btn line" type="button" id="saleEnd">End their sale</button>
-        </div>
-        <div id="saleList" class="salelist"></div>
-      </div>
-      <div class="panel">
-        <h3>Offer bar messages</h3>
-        <p class="muted">These run across the top of the shop, one after the other.</p>
-        <div id="annList" class="alist"></div>
-        <button class="btn line sm" type="button" id="addAnn">+ Add message</button>
-      </div>
-      <div class="panel">
-        <h3>Welcome pop-up</h3>
-        <p class="muted">Shows once to each visitor.</p>
-        <label class="switch"><input type="checkbox" id="popActive"><span>Show the pop-up on the website</span></label>
-        <div class="g2">
-          <div><label for="popEyebrow">Small line above</label><input id="popEyebrow" maxlength="60"></div>
-          <div><label for="popTitle">Big text</label><input id="popTitle" maxlength="40" placeholder="10% OFF"></div>
-          <div class="span2"><label for="popText">Line below</label><input id="popText" maxlength="160"></div>
-          <div><label for="popCode">Offer code</label><input id="popCode" maxlength="30" placeholder="WELCOME10"></div>
-          <div><label for="popButton">Button text</label><input id="popButton" maxlength="40"></div>
-        </div>
-        <p class="small" id="popCodeNote"></p>
-      </div>
-    </section>
-
     <section id="tab-site" class="tab" hidden>
-      <div class="thead"><div><h2>Website text</h2><p class="muted">The big banner, your contact details, the story and the questions at the bottom.</p></div></div>
-      <div class="panel">
-        <h3>Top banner</h3>
-        <div class="g2">
-          <div class="span2"><label for="s-heroStyle">Banner style</label>
-            <select id="s-heroStyle" data-s="heroStyle">
-              <option value="festive">Slides: first one in a deep red room</option>
-              <option value="plain">Slides: first one in a warm brown room</option>
-              <option value="none">Hidden: no slides, the page starts with the candles</option>
-            </select>
-            <p class="hint">The first slide uses the text below, with up to 7 of your candles or your banner photo. After it comes one slide for each category.</p>
-          </div>
-          <div><label for="s-heroEyebrow">Small line above the title</label><input id="s-heroEyebrow" data-s="heroEyebrow" maxlength="80"></div>
-          <div><label for="s-heroTitle">Title</label><input id="s-heroTitle" data-s="heroTitle" maxlength="80"></div>
-          <div class="span2"><label for="s-heroText">Text under the title</label><input id="s-heroText" data-s="heroText" maxlength="220"></div>
-          <div><label for="s-heroButton">Button text</label><input id="s-heroButton" data-s="heroButton" maxlength="30"></div>
-          <div><label>Banner photo (optional)</label><div class="imgrow" id="heroImg"></div></div>
-        </div>
-      </div>
+      <div class="thead"><h2>Shop details</h2></div>
       <div class="panel">
         <h3>Contact</h3>
         <div class="g2">
-          <div><label for="s-whatsapp">WhatsApp number with country code</label><input id="s-whatsapp" data-s="whatsapp" inputmode="numeric" maxlength="20" placeholder="919873342241"></div>
+          <div><label for="s-whatsapp">WhatsApp number for orders</label><input id="s-whatsapp" data-s="whatsapp" inputmode="numeric" maxlength="20" placeholder="919873342241"><p class="hint">Start with 91. Every Buy now button opens this number.</p></div>
           <div><label for="s-instagram">Instagram username</label><input id="s-instagram" data-s="instagram" maxlength="60"></div>
-          <div><label for="s-city">City</label><input id="s-city" data-s="city" maxlength="80"></div>
           <div><label for="s-brand">Shop name</label><input id="s-brand" data-s="brand" maxlength="60"></div>
-          <div class="span2"><label for="s-tagline">Tagline</label><input id="s-tagline" data-s="tagline" maxlength="140"></div>
+          <div><label for="s-city">City</label><input id="s-city" data-s="city" maxlength="80"></div>
         </div>
       </div>
       <div class="panel">
-        <h3>Categories</h3>
-        <label for="s-categories">One per line, in the order they show on the website</label>
-        <textarea id="s-categories" rows="5"></textarea>
-        <h4>Category photos</h4>
-        <p class="muted small">Used for the banner slides, the category tiles and the top of each category page. Without one, a product photo or a drawn candle is shown. Wide photos with the candles in the middle work best.</p>
-        <div id="catShots"></div>
+        <h3>First line on the website</h3>
+        <label for="s-tagline" class="sr">First line</label><input id="s-tagline" data-s="tagline" maxlength="140">
+        <p class="hint">Each word lights up with a candle. Seven words fit best.</p>
+      </div>
+      <div class="panel">
+        <h3>Moving banners</h3>
+        <p class="muted">The first one comes right after the opening, the second after the candles. Leave a title empty to hide that banner.</p>
+        <div id="banList" class="alist"></div>
       </div>
       <div class="panel">
         <h3>Our story</h3>
@@ -138,7 +79,7 @@
       <div class="panel">
         <h3>Questions and answers</h3>
         <div id="faqList" class="alist"></div>
-        <button class="btn line sm" type="button" id="addFaq">+ Add question</button>
+        <button class="btn line sm" type="button" id="addFaq">Add question</button>
       </div>
     </section>
   </main>

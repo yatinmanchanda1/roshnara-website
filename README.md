@@ -1,8 +1,8 @@
 # Roshnara website
 
 The shop website for Roshnara Hand Crafted Candles, plus a password-protected admin page
-for changing products, prices and offers. Customers order by WhatsApp: their bag turns into
-a ready-typed WhatsApp message.
+for adding candles and changing the shop details. Customers press **Buy now** on a candle and
+WhatsApp opens with the order typed out.
 
 Nothing to install except Node.js (version 18 or newer).
 
@@ -25,49 +25,38 @@ Nothing to install except Node.js (version 18 or newer).
 
 ## The admin page
 
-- **Products:** change names, prices and sale prices; mark sold out, bestseller or hidden;
-  add a label (NEW, BEST SELLER, LIMITED, SALE); upload a photo; add, delete and reorder candles.
-  Price 0 shows "Price on request".
-- **Offers:** the messages in the red bar at the top, and the welcome pop-up with an offer code.
-- **Website text:** the banner slides, category photos and story photo, WhatsApp number, Instagram,
-  categories, the story, and the questions and answers.
+- **Products:** add a candle with its photo, name and price; put it on sale, mark it sold out, hide it,
+  duplicate, delete, or drag it to a new place. An empty price shows "Price on request".
+  A second photo of the same candle before lighting is optional: with it, the candle lights up as people scroll.
+- **Shop details:** WhatsApp number, Instagram, city, the first line on the website, the words on the two
+  moving banners, the story, and the questions and answers.
 
 Nothing changes on the website until you press **Save changes**. **Undo changes** goes back to the last save.
 
-## Offers
-
-In the admin, under Offers:
-
-- **Offer codes**: percent or rupees off, with an optional smallest order and last day (India time). The customer types
-  the code in the bag, the discount is worked out there and written in the WhatsApp message. Customers cannot list the codes.
-- **Put candles on sale**: cuts the price of all candles, or one category, in one go.
-- **Offer bar** and **welcome pop-up**: each code has a button that puts it in either.
-
 ## How the shop works
 
-The layout follows harbiwore.com: banner slides, sideways rows of candles, category tiles, and its own
-page for the shop (`/shop`), each candle (`/p/...`) and help (`/help`). All of them are `public/index.html`;
-`public/shop.js` shows the right part. New addresses must be added in both `vercel.json` and `app.js`.
+One page, `public/index.html`, serves the front page, `/shop`, `/help` and each candle (`/p/...`).
+New addresses must be added in both `vercel.json` and `app.js`.
 
-An uploaded photo is always shown first. Until there is one, the candle is drawn in 3D:
+- `public/scene.js`: the opening scene, candles on moving water across the whole screen. Two photographs from the
+  same spot, unlit (`img/daisies-off.webp`) and lit (`img/daisies-on.webp`), and a film of the lit one
+  (`film/daisies.mp4`). Phones get a tall set of the same three (`img/tall-*.webp`, `film/tall.mp4`).
+  Each candle uncovers its own part of the lit picture as it catches.
+- The logo is a small drawing inside `index.html` and `admin.html` (class `mark`), and `favicon.svg`.
+- `public/shop.js`: the first banner (its light spreads out from the flames), the candles in their lit niches, the second banner, the candle pages and the WhatsApp message.
+- `public/img/glow/`: an unlit and a lit picture for each candle the shop started with, dark and empty at the top
+  because the name lies there. They were made with
+  Gemini and stand in until a real photo is uploaded in the admin.
+- `public/film/`: the opening film and the two banner films. They play only while on screen.
 
-- `public/shop.js`: pages, banner, bag, search, WhatsApp message.
-- `public/stage.js`: the 3D scenes: banner slides, the gift box beside the story, the candle in each card
-  and on the product page.
-- `public/candles.js`: one model per "Candle shape" in the admin, plus flame, wax glow and smoke.
-- `public/vendor/three.min.js`: the three.js 0.188 library (MIT), cut down to the parts used here.
-- `public/art.js`: flat drawings, used in the admin and in browsers without 3D, and the wall colour
-  behind each candle.
-
-Banner slides, category tiles and category pages use the category photos from the admin (Website text →
-Categories). Scenes stop when off screen, and computers that cannot keep up get still pictures.
-"New in" needs three or more candles labelled NEW; with fewer, the first row is "Our candles".
+Offer codes, the pop-up and the offer messages from the earlier shop are not shown any more. What was
+saved in them is kept in the data.
 
 ## Where things are kept
 
 On Vercel (or wherever Upstash Redis is set up), everything below lives in the database instead.
 
-- `data/store.json`: all products, offers and text. Created from `data/store.default.json` the
+- `data/store.json`: all products and text. Created from `data/store.default.json` the
   first time the site starts. Each save keeps the one before as `data/store.backup.json`.
 - `data/admin.json`: the admin password, stored only as a scrypt hash.
 - `uploads/`: photos uploaded from the admin page.
@@ -83,7 +72,7 @@ Back up `data/` and `uploads/` from time to time.
 
 ## Putting it on Vercel
 
-Vercel cannot save files, so on Vercel the products, offers and photos are kept in a free
+Vercel cannot save files, so on Vercel the products and photos are kept in a free
 Upstash Redis database instead.
 
 1. Import this GitHub repo in Vercel. Leave the framework as "Other"; `vercel.json` sets the rest.

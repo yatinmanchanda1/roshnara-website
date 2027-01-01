@@ -45,13 +45,13 @@
       <div class="end"><p class="cost"><b>${price(p)}</b><span>${esc(p.pack)}</span></p>
         <a class="btn buy" href="${esc(buyLink(p))}" target="_blank" rel="noopener">${buyWord(p)}</a></div></article>`;
   /** Fills the last empty places in the rows. */
-  const askCard = (left, odd) => `<article class="card many ${left ? "" : "no3"} ${odd ? "" : "no2"}" style="--span:${left || 1}">${MARK}<h3>Need many, for gifts or a function?</h3>
+  const askCard = (left) => `<article class="card many" style="--span:${left}">${MARK}<h3>Need many, for gifts or a function?</h3>
       <p>Tell us how many and the date. We will tell you what is possible.</p>
       <a class="btn" href="${esc(wa(`Hello ${S.settings.brand}! I need candles for gifts or a function.\n\nHow many: \nDate: \nCity: `))}" target="_blank" rel="noopener">Message us</a></article>`;
-  /** Three side by side, two on a phone. In the shop the last empty places are filled by the "need many" card; elsewhere an odd one leads, large. */
+  /** Three side by side, one large one at a time on a phone. In the shop the last empty places are filled by the "need many" card. */
   function rows(list, extra) {
     const n = list.length, left = (3 - (n % 3)) % 3;
-    return `<div class="row ${n % 2 && !extra ? "odd" : ""}">${list.map(card).join("")}${extra && (left || n % 2) ? askCard(left, n % 2) : ""}</div>`;
+    return `<div class="row">${list.map(card).join("")}${extra && left ? askCard(left) : ""}</div>`;
   }
 
   // ---------- the page ----------
@@ -66,11 +66,6 @@
     $("line").innerHTML = words.map((w) => `<span>${esc(w)}</span>`).join(" ");
     $("line").classList.toggle("long", words.join(" ").length > 26);
     window.RScene?.words([...$("line").children]);
-    $("bloom").innerHTML = MARK; $("handTitle").textContent = st.storyTitle; $("hand").hidden = !st.storyTitle;
-    $("handText").textContent = (/^[^\n]*?[.!?](?=\s|$)/.exec(st.storyText.trim()) || [st.storyText.trim().split("\n")[0]])[0]; $("handText").hidden = !$("handText").textContent; // only the first sentence: this is a picture, not a page to read
-    const p = products.find((x) => x.art === "jar" && !x.soldOut) || products.find((x) => pics(x).on);
-    $("stepPic").innerHTML = p ? `<img loading="lazy" src="${esc(pics(p).on || "")}" alt="">` : MARK;
-    $("stepSent").innerHTML = p ? `Hello ${esc(S.settings.brand)}! I want to buy:<br><b>${esc(p.name)}</b><br>Quantity: 1${cost(p) ? `<br>Price: ${rs(cost(p))}` : ""}` : `Hello ${esc(S.settings.brand)}!`;
     $("faq").innerHTML = S.faq.map((f, i) => `<div class="qa ${i ? "" : "told"}"><h3><button type="button" id="q${i}" aria-expanded="${!i}" aria-controls="a${i}"><span>${esc(f.q)}</span><i aria-hidden="true"></i></button></h3>
       <div class="ans" id="a${i}" role="region" aria-labelledby="q${i}" ${i ? "inert" : ""}><div><p>${esc(f.a)}</p></div></div></div>`).join("");
     $("ask").hidden = !S.faq.length;
@@ -90,17 +85,17 @@
       x.classList.toggle("told", open); x.querySelector("button").setAttribute("aria-expanded", open); x.querySelector(".ans").inert = !open;
     }
   }
-  const FILMS = [["diwali", ["jar", "urli"]], ["gift", ["poker", "bubble"]]];
-  /** Two full-screen banners. The first one comes before the candles, the other one after them. */
+  // The Diwali banner (banners[0], film/diwali.mp4) is put away until the season: [0, "diwali", ["jar", "urli"]]
+  const FILMS = [[1, "gift", ["poker", "bubble"]]];
+  /** Full-screen banners, after the candles. The number is its place in the saved words. */
   function films() {
-    const made = FILMS.map(([name, kinds], i) => {
+    $("films").innerHTML = FILMS.map(([i, name, kinds]) => {
       const b = S.settings.banners[i] || {}; if (!b.title) return "";
       const p = kinds.map((k) => products.find((x) => x.art === k)).find(Boolean);
       const video = `<video muted loop playsinline preload="none" poster="/img/b-${name}.webp" data-src="/film/${name}.mp4" aria-hidden="true" tabindex="-1"></video>`, link = `<a class="btn" href="${p ? url(p) : "/shop"}">${p ? "See " + esc(p.name) : "See the candles"}</a>`;
       return `<section class="film ${name}"><div class="hold"><div class="frame">${video}</div>
         <div class="say"><h2 class="rise">${rise(b.title)}</h2><p>${esc(b.text)}</p>${link}</div></div></section>`;
-    });
-    $("first").innerHTML = made[0]; $("films").innerHTML = made.slice(1).join("");
+    }).join("");
     const io = new IntersectionObserver((es) => es.forEach((e) => {
       const v = e.target; if (still.matches) return;
       if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src || (innerWidth < 760 ? "/film/tall.mp4" : "/film/daisies.mp4"); v.play().catch(() => {}); } else if (v.src) v.pause();
@@ -114,7 +109,7 @@
   let cards = [], frames = [], heads = [], asks = [], queued = false;
   document.querySelectorAll(".rise").forEach((h) => { h.innerHTML = rise(h.textContent); });
   function watch() {
-    cards = [...document.querySelectorAll(".card, .steps li")];
+    cards = [...document.querySelectorAll(".card")];
     frames = [...document.querySelectorAll(".film")];
     heads = [...document.querySelectorAll(".rise, #foot")];
     asks = [...$("faq").children];
@@ -124,7 +119,7 @@
   function light() {
     queued = false;
     const vh = innerHeight, calm = still.matches;
-    // cards and steps come up a whole row at a time, always level: they grow to full size, then the candles light.
+    // cards come up a whole row at a time, always level: they grow to full size, then the candles light.
     // Measured where they will stand, not where the movement has them now.
     for (const c of cards) {
       const home = c.offsetParent; if (!home) continue;
@@ -132,7 +127,6 @@
       const go = calm ? 1 : clamp((vh * 1.02 - top) / (vh * 0.5));
       set(c, "--go", 1 - (1 - go) * (1 - go)); c.classList.toggle("on", calm || top < vh * 0.62);
     }
-    if (!$("hand").hidden) { const r = $("hand").getBoundingClientRect(); if (r.top < vh * 1.2 && r.bottom > -vh) set($("leaf"), "--go", calm ? 1 : clamp((vh * 0.92 - r.top) / (vh * 0.8))); }
     // the light of a banner starts at its flames and spreads over the dark room
     for (const f of frames) {
       const r = f.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue;

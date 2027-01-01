@@ -28,8 +28,8 @@ Nothing to install except Node.js (version 18 or newer).
 - **Products:** add a candle with its photo, name and price; put it on sale, mark it sold out, hide it,
   mark it a best seller, duplicate, delete, or drag it to a new place. An empty price shows "Price on request".
   A second photo of the same candle before lighting is optional: with it, the candle lights up as people scroll.
-- **Shop details:** WhatsApp number, Instagram, city, the first line on the website, the words on the two
-  moving banners, the red panel after the opening, and the questions and answers.
+- **Shop details:** WhatsApp number, Instagram, city, the first line on the website, the words on the
+  moving banner, and the questions and answers.
 
 Nothing changes on the website until you press **Save changes**. **Undo changes** goes back to the last save.
 
@@ -43,11 +43,12 @@ New addresses must be added in both `vercel.json` and `app.js`.
   (`film/daisies.mp4`). Phones get a tall set of the same three (`img/tall-*.webp`, `film/tall.mp4`).
   Each candle uncovers its own part of the lit picture as it catches.
 - The logo is a small drawing inside `index.html` and `admin.html` (class `mark`), and `favicon.svg`.
-- `public/shop.js`: the first banner (full screen, its light spreads out from the flames; the red panel with the opening flower keeps it apart from the opening), the candle cards, the second banner, the candle pages and the WhatsApp message.
+- `public/shop.js`: the candle cards straight after the opening, the gift banner (full screen, its light spreads out from the flames), the candle pages and the WhatsApp message.
 - `public/img/glow/`: an unlit and a lit picture for each candle the shop started with, dark and empty at the top.
   They were made with
   Gemini and stand in until a real photo is uploaded in the admin.
-- `public/film/`: the opening film and the two banner films. They play only while on screen.
+- The Diwali banner is put away until the season. Its film, picture and saved words are kept; to show it, add its line back to `FILMS` in `shop.js` and `BANS` in `admin.js`.
+- `public/film/`: the opening film and the banner films. They play only while on screen.
 
 Offer codes, the pop-up and the offer messages from the earlier shop are not shown any more. What was
 saved in them is kept in the data.

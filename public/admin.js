@@ -232,10 +232,10 @@
   }
 
   // ---------- shop details ----------
-  const BANS = [["diwali", "Laxmi Ganesh jars and diya"], ["gift", "Gift box"]];
+  const BANS = [[1, "gift", "Gift box"]]; // the number is its place in the saved words; 0 is the Diwali banner, put away for now
   function renderSite() {
     document.querySelectorAll("[data-s]").forEach((el) => (el.value = draft.settings[el.dataset.s] ?? ""));
-    $("banList").innerHTML = BANS.map(([k, name], i) => { const b = draft.settings.banners[i]; return `<div class="ban"><img src="/img/b-${k}.webp" alt="${name}"><div>
+    $("banList").innerHTML = BANS.map(([i, k, name]) => { const b = draft.settings.banners[i]; return `<div class="ban"><img src="/img/b-${k}.webp" alt="${name}"><div>
       <label for="bt-${i}">Title</label><input id="bt-${i}" data-b="${i}" data-k="title" value="${esc(b.title)}" maxlength="60">
       <label for="bx-${i}">Line below</label><input id="bx-${i}" data-b="${i}" data-k="text" value="${esc(b.text)}" maxlength="160"></div></div>`; }).join("");
     renderFaq();
